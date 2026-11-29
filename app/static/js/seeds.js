@@ -277,13 +277,18 @@ const App = {
       this[`q_${view}`] = query.value;
       const data = await api('GET', `/${view}?q=${encodeURIComponent(query.value)}`);
       shown = data[view];
-      put(table, this.listTable(view, data[view]));
+      put(table, this.listTable(view, data[view], query.value.trim(),
+        () => { query.value = ''; draw(); query.focus(); }));
       this.onSelection();
     };
     let timer;
     query.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(draw, 250); });
     this.onSelection = () => {
       labelBtn.disabled = !this.selected.size;
+      // Disabled with nothing to say why, it read as broken rather than as waiting for a choice.
+      labelBtn.title = this.selected.size
+        ? `Print labels for the ${this.selected.size} chosen`
+        : 'Tick rows in the first column to print labels for them';
       labelBtn.replaceChildren(glyph('label'), ` Labels for selected${this.selected.size ? ` (${this.selected.size})` : ''}`);
       if (markBtn) {
         const n = chosenPlants().length;
@@ -396,6 +401,7 @@ const App = {
 
   pick(code) {
     return el('input', { type: 'checkbox', checked: this.selected.has(code), title: 'Choose for labels',
+      'aria-label': `Choose ${code} for labels`,
       onclick: (e) => e.stopPropagation(),
       onchange: (e) => { if (e.target.checked) this.selected.add(code); else this.selected.delete(code); this.onSelection?.(); } });
   },
@@ -432,7 +438,14 @@ const App = {
     return table;
   },
 
-  listTable(view, rows) {
+  listTable(view, rows, q = '', clearSearch = null) {
+    if (!rows.length && q) {
+      // A search that matched nothing used to say "Nothing here yet. New to the seed bank?", as though
+      // the bank were empty, and pointed at the guide for getting started.
+      const noun = { lines: 'lines', lots: 'seed lots', plants: 'plants' }[view];
+      return el('div', { class: 'empty' }, el('p', {}, `No ${noun} match “${q}”.`),
+        clearSearch ? el('p', {}, el('button', { class: 'btn btn-secondary', onclick: clearSearch }, 'Clear the search')) : null);
+    }
     if (!rows.length) {
       return el('div', { class: 'empty' }, el('p', {}, 'Nothing here yet.'),
         el('p', {}, 'New to the seed bank? ', el('a', { href: url('/help') }, 'Read how to enter seeds, plants and lines'),
@@ -1414,5 +1427,22 @@ const App = {
       el('ul', { class: 'plain' }, rec.changes.map((c) => el('li', {}, el('span', { class: 'hint' }, `${localTime(c.changed_at)} · ${c.changed_by || '—'}: `), c.what))));
   },
 };
+
+/*
+ * A click in a row's tick column ticks the box there, instead of doing what clicking the row does.
+ * Only the 13px box used to tick: anywhere else in its cell opened the record -- or, on Growing,
+ * unfolded the row -- so a near miss while choosing rows for labels took you out of the list.
+ * Caught on the way down, so the row's own click never sees it; a click on the box itself, and a
+ * tick cell with no box in it (another lab's plants), are left to behave as before.
+ */
+document.addEventListener('click', (e) => {
+  const cell = e.target.closest?.('td.pick');
+  if (!cell || e.target.matches('input')) return;
+  const box = cell.querySelector('input[type=checkbox]:not(:disabled)');
+  if (!box) return;
+  e.stopPropagation();
+  e.preventDefault();
+  box.click();
+}, true);
 
 document.addEventListener('DOMContentLoaded', () => App.init());

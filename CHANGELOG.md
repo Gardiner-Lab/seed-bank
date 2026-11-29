@@ -5,6 +5,19 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-11-29
+
+### Fixed
+- **A near miss in a list's tick column ticks the row instead of opening it.** Only the 13px box
+  ticked; anywhere else in its cell opened the record, or on Growing unfolded the row, so a slip while
+  choosing rows for labels took you out of the list. The whole cell ticks now, in every list that has
+  one, and the box is a little larger. A screen reader names each box by its row.
+- **A search that finds nothing says so.** It said "Nothing here yet. New to the seed bank?", as
+  though the bank were empty, and pointed at the guide for getting started. It now says that nothing
+  matches what you searched for, and offers to clear the search.
+- **"Labels for selected" says why it cannot be used yet**: tick rows in the first column first. With
+  rows ticked it says how many labels it will print.
+
 ## [0.15.0] - 2026-11-11
 
 ### Added

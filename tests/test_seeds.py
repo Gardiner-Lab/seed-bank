@@ -543,3 +543,49 @@ def test_the_flag_is_not_set_by_accident(as_user):
     after = _ok(ana.put(f"/api/lots/{lot['code']}", json={'amount': '20 mg'}))['record']
     assert after['did_not_germinate'] is True, 'an unrelated edit cleared the flag'
     assert zoe.put(f"/api/lots/{lot['code']}", json={'did_not_germinate': False}).status_code in (403, 404)
+
+
+def _seeds_js():
+    from pathlib import Path
+    return Path('app/static/js/seeds.js').read_text(encoding='utf-8')
+
+
+def test_a_near_miss_in_the_tick_column_ticks_instead_of_opening_the_row():
+    """
+    Only the 13px box ticked; anywhere else in its cell opened the record (on Growing, unfolded the
+    row), so a near miss while choosing rows for labels took you out of the list.
+    """
+    js = _seeds_js()
+    start = js.index("document.addEventListener('click', (e) => {")
+    handler = js[start:js.index('}, true);', start)]
+    assert "closest?.('td.pick')" in handler, 'clicks in a tick cell must be caught'
+    assert 'e.stopPropagation()' in handler and 'box.click()' in handler
+    # Caught on the way down, before the row's own click handler can open the record.
+    assert '}, true);' in js[start:start + 1200], 'the listener must be a capture-phase one'
+    assert "e.target.matches('input')" in handler, 'a click on the box itself is left alone'
+
+
+def test_a_search_that_finds_nothing_does_not_say_the_bank_is_empty():
+    """It said "Nothing here yet. New to the seed bank?" for a search that simply matched nothing."""
+    js = _seeds_js()
+    assert 'listTable(view, rows, q' in js, 'the list must know what was searched for'
+    # The branch itself, not only its wording: with it switched off the words were still in the file.
+    start = js.index('listTable(view, rows, q')
+    body = js[start:start + 900]
+    assert 'if (!rows.length && q) {' in body, 'an empty search result must be told apart from an empty bank'
+    branch = body[body.index('if (!rows.length && q) {'):]
+    branch = branch[:branch.index('if (!rows.length) {')]
+    assert 'match “${q}”' in branch and 'Clear the search' in branch
+    # Not shown there (the comment may quote the old wording; the string it would render may not appear).
+    assert "'Nothing here yet.'" not in branch
+
+
+def test_the_labels_button_says_what_turns_it_on():
+    js = _seeds_js()
+    assert "'Tick rows in the first column to print labels for them'" in js
+
+
+def test_each_rows_tick_box_names_its_row():
+    js = _seeds_js()
+    assert "'aria-label': `Choose ${code} for labels`" in js
+
