@@ -179,6 +179,7 @@ function localTime(stamp) {
 /** A stored date (2026-10-30) as the lab writes it: 30-10-2026. Anything else as it is. */
 const euDate = (iso) => (/^\d{4}-\d\d-\d\d$/.test(String(iso || '')) ? String(iso).split('-').reverse().join('-') : (iso || ''));
 
+
 const today = () => new Date().toISOString().slice(0, 10);
 const ICON = { line: 'line', lot: 'seedlot', plant: 'plant' };     // glyphs
 const KIND_NAME = { line: 'line', lot: 'seed lot', plant: 'plant' };
@@ -435,7 +436,7 @@ const App = {
       el('thead', {}, el('tr', {}, head.map((h, i) => (i === 0 ? el('th', { class: 'pick' }, all) : el('th', {}, h))))),
       body);
     table.addEventListener('change', (e) => { if (e.target !== all && e.target.closest('td.pick')) all.sync(); });
-    return table;
+    return makeSortable(table);
   },
 
   listTable(view, rows, q = '', clearSearch = null) {
@@ -451,10 +452,13 @@ const App = {
         el('p', {}, 'New to the seed bank? ', el('a', { href: url('/help') }, 'Read how to enter seeds, plants and lines'),
           ' first: it takes five minutes, and it is what makes the lineage work.'));
     }
+    // 'Added by' last, on every listing: with the headers sortable, one click
+    // on it groups a person's own records together, which is the quickest way
+    // to find your own among a shared lab's.
     const head = {
-      lines: ['', 'Code', 'Name', 'Kind', 'Species', 'Plasmids', 'Seed lots', 'Plants'],
-      lots: ['', 'Code', 'Line', 'Gen.', 'From', 'Location', 'Amount', 'Zygosity', 'Germ.', 'Sown'],
-      plants: ['', 'Code', 'Line', 'Lot', '#', 'Status', 'Zygosity', 'Where', 'Treatment', 'Sown'],
+      lines: ['', 'Code', 'Name', 'Kind', 'Species', 'Plasmids', 'Seed lots', 'Plants', 'Added by'],
+      lots: ['', 'Code', 'Line', 'Gen.', 'From', 'Location', 'Amount', 'Zygosity', 'Germ.', 'Sown', 'Added by'],
+      plants: ['', 'Code', 'Line', 'Lot', '#', 'Status', 'Zygosity', 'Where', 'Treatment', 'Sown', 'Added by'],
     }[view];
     const kind = view.slice(0, -1);
     const cells = {
@@ -467,11 +471,23 @@ const App = {
       plants: (r) => [r.line, r.lot, `#${r.number}${r.selected ? ' ★' : ''}`, r.status, r.zygosity,
         [r.place, r.location].filter(Boolean).join(' · '), r.treatment, euDate(r.sown_on)],
     }[view];
+    const addedBy = (r) => this.whoAdded(r);
     return this.pickTable(head, rows.map((r) => r.code),
       el('tbody', {}, rows.map((r) => el('tr', {
         class: `${r.used_up ? 'faded' : ''} clickable`, onclick: () => { location.hash = `${kind}=${r.code}`; },
       }, el('td', { class: 'pick' }, this.pick(r.code)), el('td', { class: 'code' }, r.code, this.labTag(r.lab)),
-      cells(r).map((c) => el('td', {}, c))))));
+      cells(r).map((c) => el('td', {}, c)), el('td', {}, addedBy(r))))));
+  },
+
+  /**
+   * Who entered the record. Their own name is marked, because the question
+   * this column answers is nearly always "which of these are mine".
+   */
+  whoAdded(r) {
+    const who = r.created_by || '';
+    if (!who) return el('span', { class: 'hint', title: 'Not recorded' }, '—');
+    if (who === SB.person.username) return el('span', { class: 'by-me', title: 'You added this' }, who);
+    return who;
   },
 
   openLabels(codes) {

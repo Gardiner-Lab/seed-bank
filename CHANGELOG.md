@@ -5,6 +5,27 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-04
+
+### Added
+- **Sort a listing by clicking its column headers.** Click to order by that column, click again to
+  reverse. The rows are reordered in the table already on screen, so nothing is refetched and the
+  ticks you have put in the first column stay where they are.
+
+  Ordering is natural, which is the whole point for codes: ADM-S-0001 before DEMO-S-0002 before
+  DEMO-S-0010, never DEMO-S-0010 before DEMO-S-0002. Numbers carry their units, so 95% sorts after
+  7%. Dates are the case that needed care — these tables show DD-MM-YYYY, which orders by day
+  before year, so a date is turned back into YYYY-MM-DD before comparing; without that, "the
+  latest thing added" would have been quietly wrong.
+
+  Blank cells sort last whichever way round the column is: a column of empties at the top is never
+  what the person clicking for it wanted. A column with no heading — the tick box — is left alone.
+
+- **An "Added by" column on lines, seed lots and plants**, so you can find your own records among
+  a shared lab's. Your own name is marked, because the question this column answers is nearly
+  always "which of these are mine"; with the headers sortable, one click on it groups them
+  together. A record with no creator recorded shows a dash rather than an empty cell.
+
 ## [0.15.1] - 2026-11-29
 
 ### Fixed
