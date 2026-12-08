@@ -241,9 +241,20 @@ const App = {
 
   route() {
     document.getElementById('main').classList.remove('readonly');
-    const hash = location.hash.slice(1) || 'lines';
+    // The page with no section asked for opens the one this tab was last in (plants, say), not lines every
+    // time. sessionStorage is the tab's own, kept while the suite's other pages are visited.
+    const known = (s) => ['lines', 'lots', 'plants', 'growing'].includes(s);
+    let hash = location.hash.slice(1);
+    if (!hash) {
+      let kept = null;
+      try { kept = sessionStorage.getItem('seeds.section'); } catch (e) { /* private window */ }
+      if (known(kept)) { history.replaceState(history.state, '', `#${kept}`); hash = kept; }
+    }
+    hash = hash || 'lines';
     const record = hash.match(/^(line|lot|plant)=(.+)$/);
     const tree = hash.match(/^tree=(line|lot|plant|plasmid):(.+)$/);
+    const section = record ? `${record[1]}s` : hash;
+    if (known(section)) { try { sessionStorage.setItem('seeds.section', section); } catch (e) { /* not kept */ } }
     for (const tab of document.querySelectorAll('.view-tab')) {
       tab.classList.toggle('active', tab.dataset.view === (record ? `${record[1]}s` : tree ? '' : hash));
     }

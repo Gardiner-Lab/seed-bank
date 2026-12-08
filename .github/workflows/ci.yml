@@ -24,4 +24,5 @@ jobs:
           for f in app/static/js/seeds.js app/static/js/labels.js app/static/js/dymo.js; do node --check "$f"; done
           node tests/js/dymo.test.js
           node tests/js/sorting.test.js
+          node tests/js/section.test.js
           cp app/static/js/viewer3d.js "$RUNNER_TEMP/viewer3d.mjs" && node --check "$RUNNER_TEMP/viewer3d.mjs"

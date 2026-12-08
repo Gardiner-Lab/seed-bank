@@ -5,6 +5,12 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-08
+
+### Changed
+- **The Seed Bank opens on the section this tab was last in** (plants, say), not lines every time. Kept
+  for the tab while the suite's other pages are visited; a new tab starts on lines.
+
 ## [0.16.0] - 2026-12-04
 
 ### Added
