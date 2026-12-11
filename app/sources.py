@@ -108,7 +108,7 @@ def glycerol_stocks(person: Person, plasmid_ids: Iterable[str]) -> Dict[str, Lis
     labs = sees(person)
     out: Dict[str, List[dict]] = {}
     for r in rows:
-        if person.is_admin or (r['lab'] or '').casefold() in labs:
+        if (r['lab'] or '').casefold() in labs:
             out.setdefault(r['plasmid_id'], []).append({k: r[k] for k in ('code', 'clone', 'host', 'location', 'status')})
     return out
 

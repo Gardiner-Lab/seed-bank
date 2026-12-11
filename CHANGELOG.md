@@ -5,6 +5,14 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **The suite's administrator gets no extra rights in the Seed Bank.** The administrator account is
+  there to manage accounts and labs on the dashboard, nothing more. Here an administrator is an
+  ordinary account: they see and change the lines, seed lots, plants and places of the labs they are a
+  member of, as anyone there, and see the other labs of those labs' chair groups; no other lab's records.
+  An administrator in no lab sees only their own. A lab's code is chosen by its lead only, and plasmids
+  and notebook pages linked from a record open for an administrator only as they would for anyone.
+
 ## [0.17.0] - 2026-12-08
 
 ### Changed

@@ -13,8 +13,10 @@ Lines, seed lots and plants, and how they descend from each other.
 
 Records belong to the lab of whoever made them. Everyone in that lab sees and
 changes them; the other labs of its chair group (app/chairs.py) see them, but do
-not change them; other labs do not see them at all; administrators see and
-change all. Every change is logged with who made it.
+not change them; other labs do not see them at all. Being the suite's
+administrator gives no more: an administrator sees and changes the records of
+the labs they are a member of, as anyone there. Every change is logged with who
+made it.
 """
 
 import re
@@ -75,8 +77,8 @@ def lab_of(person: Person, chosen: Optional[str] = None, strict: bool = False) -
 
 
 def leads(person: Person, lab: str) -> bool:
-    """Chooses this lab's code: its lead, an admin, or anyone for their own records without a lab."""
-    return person.is_admin or person.leads(lab) or lab.startswith('user:')
+    """Chooses this lab's code: its lead, or anyone for their own records without a lab."""
+    return person.leads(lab) or lab.startswith('user:')
 
 
 def sees(person: Person) -> set:
@@ -91,12 +93,12 @@ def sees(person: Person) -> set:
 
 
 def can_see(person: Person, row) -> bool:
-    return person.is_admin or (row['lab'] or '').casefold() in sees(person)
+    return (row['lab'] or '').casefold() in sees(person)
 
 
 def can_change(person: Person, row) -> bool:
     """Their own lab's: a chair group's other labs see a record, but do not change it."""
-    return person.is_admin or (row['lab'] or '').casefold() in {n.casefold() for n in labs_of(person)}
+    return (row['lab'] or '').casefold() in {n.casefold() for n in labs_of(person)}
 
 
 def _new_id() -> str:
@@ -161,7 +163,7 @@ def set_lab_code(person: Person, code: str, chosen: Optional[str] = None) -> dic
     if not LAB_CODE.fullmatch(code):
         raise ValueError('A lab code is 1 to 6 letters and digits, starting with a letter, e.g. GL or GARD')
     if not leads(person, lab):
-        raise Forbidden("Only the lab's lead or an administrator chooses the lab's code")
+        raise Forbidden("Only the lab's lead chooses the lab's code")
     with connect() as conn:
         if _lab_has_records(conn, lab):
             raise ValueError('The lab already has records: its code is fixed, as codes on labels never change')

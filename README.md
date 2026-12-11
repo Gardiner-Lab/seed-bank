@@ -27,7 +27,8 @@ grown from them, with how each descends from the others.
 - **Lab notebook links**: type `@` in a notebook page to link a lot, plant or line. Each record
   lists the notebook pages that mention it.
 - **Who sees what**: a lab's stocks are shared within the lab, and other labs don't see them.
-  Administrators see all. Every change is logged with who made it.
+  The suite's administrator manages accounts and labs, and gets no extra rights here: they see
+  and change only what their own labs give them. Every change is logged with who made it.
 
 ## Running it
 

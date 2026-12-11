@@ -157,13 +157,53 @@ def test_a_lab_shares_its_stocks_and_other_labs_do_not_see_them(as_user):
     assert zoe.put(f"/api/lots/{lot['code']}", json={'amount': 'x'}).status_code == 404
     assert _ok(zoe.get('/api/lines'))['lines'] == [] and _ok(zoe.get('/api/search?q=Ler'))['results'] == []
     assert zoe.post('/api/lots', json={'line': line['code']}).status_code == 404
-    # Her own lab's stocks are hers; the admin sees all.
+    # Her own lab's stocks are hers; the administrator, in no lab, sees neither.
     zl = _line(zoe, 'Col-0 (Other Lab)')
     assert ana.get(f"/api/line/{zl['code']}").status_code == 404
-    assert {l['code'] for l in _ok(boss.get('/api/lines'))['lines']} == {line['code'], zl['code']}
+    assert _ok(boss.get('/api/lines'))['lines'] == []
     # Someone in no lab keeps their own.
     solo = _line(as_user('loner'), 'Mine')
     assert ana.get(f"/api/line/{solo['code']}").status_code == 404
+
+
+def test_an_administrator_has_no_rights_beyond_their_own_labs(as_user, world):
+    """The suite's administrator manages accounts; here they are anyone, with only their own labs' records."""
+    import sqlite3
+    ana, zoe, boss = as_user('ana'), as_user('zoe'), as_user('boss')
+    gl = _line(ana, 'Col-0')
+    gl_lot = _lot(ana, gl['code'])
+    ol = _line(zoe, 'Ler-0')
+    ol_lot = _lot(zoe, ol['code'])
+
+    # In no lab: nothing of any lab, to see, find, change or delete; only their own.
+    assert all(_ok(boss.get(f'/api/{k}'))[k] == [] for k in ('lines', 'lots'))
+    assert _ok(boss.get('/api/search?q=Col'))['results'] == []
+    for code in (gl['code'], ol['code']):
+        assert boss.get(f'/api/line/{code}').status_code == 404
+        assert boss.put(f'/api/lines/{code}', json={'name': 'x'}).status_code == 404
+        assert boss.delete(f'/api/line/{code}').status_code == 404
+    assert boss.put(f"/api/lots/{gl_lot['code']}", json={'amount': 'x'}).status_code == 404
+    assert boss.post('/api/lots', json={'line': ol['code']}).status_code == 404
+    mine = _line(boss, 'Mine')
+    assert mine['lab'] == 'user:boss' and [l['code'] for l in _ok(boss.get('/api/lines'))['lines']] == [mine['code']]
+    # Nor the plasmids others keep in the editor.
+    assert _ok(boss.get('/api/plasmids?q=p'))['plasmids'] == []
+
+    # A member of Gardiner Lab: Gardiner Lab's, as any member, and still nothing of Other Lab's.
+    conn = sqlite3.connect(world['paths']['suite'])
+    conn.execute("INSERT INTO members VALUES ('boss', 1, 'member')")
+    conn.commit()
+    conn.close()
+    boss = as_user('boss')
+    assert _ok(boss.get(f"/api/line/{gl['code']}"))['record']['name'] == 'Col-0'
+    _ok(boss.put(f"/api/lots/{gl_lot['code']}", json={'amount': '5 mg'}))
+    assert {l['code'] for l in _ok(boss.get('/api/lines'))['lines']} == {gl['code']}
+    assert boss.get(f"/api/line/{ol['code']}").status_code == 404
+    assert boss.put(f"/api/lots/{ol_lot['code']}", json={'amount': 'x'}).status_code == 404
+    assert boss.delete(f"/api/line/{ol['code']}").status_code == 404
+    # A member, not the lead: the lab's code is not theirs to choose.
+    assert _ok(boss.get('/api/lab'))['can_change'] is False
+    assert boss.put('/api/lab', json={'code': 'BOSS'}).status_code == 403
 
 
 def test_phenotypes_with_photos_and_3d_scans(as_user):

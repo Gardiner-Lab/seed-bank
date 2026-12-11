@@ -209,9 +209,9 @@ const App = {
   meta: null,
   selected: new Set(),
 
-  /** Whether this person changes a record of this lab: their own lab's (all, for an administrator). */
+  /** Whether this person changes a record of this lab: their own lab's (an administrator too: no other). */
   ownLab(lab) {
-    return !!this.meta.person.is_admin || this.meta.labs.some((l) => l.toLowerCase() === String(lab || '').toLowerCase());
+    return this.meta.labs.some((l) => l.toLowerCase() === String(lab || '').toLowerCase());
   },
 
   /** A chair group's lab, beside a record of it in a list. */
