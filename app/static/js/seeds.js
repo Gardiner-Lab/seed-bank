@@ -179,6 +179,7 @@ function localTime(stamp) {
 /** A stored date (2026-10-30) as the lab writes it: 30-10-2026. Anything else as it is. */
 const euDate = (iso) => (/^\d{4}-\d\d-\d\d$/.test(String(iso || '')) ? String(iso).split('-').reverse().join('-') : (iso || ''));
 
+
 const today = () => new Date().toISOString().slice(0, 10);
 const ICON = { line: 'line', lot: 'seedlot', plant: 'plant' };     // glyphs
 const KIND_NAME = { line: 'line', lot: 'seed lot', plant: 'plant' };
@@ -208,9 +209,9 @@ const App = {
   meta: null,
   selected: new Set(),
 
-  /** Whether this person changes a record of this lab: their own lab's (all, for an administrator). */
+  /** Whether this person changes a record of this lab: their own lab's (an administrator too: no other). */
   ownLab(lab) {
-    return !!this.meta.person.is_admin || this.meta.labs.some((l) => l.toLowerCase() === String(lab || '').toLowerCase());
+    return this.meta.labs.some((l) => l.toLowerCase() === String(lab || '').toLowerCase());
   },
 
   /** A chair group's lab, beside a record of it in a list. */
@@ -240,9 +241,20 @@ const App = {
 
   route() {
     document.getElementById('main').classList.remove('readonly');
-    const hash = location.hash.slice(1) || 'lines';
+    // The page with no section asked for opens the one this tab was last in (plants, say), not lines every
+    // time. sessionStorage is the tab's own, kept while the suite's other pages are visited.
+    const known = (s) => ['lines', 'lots', 'plants', 'growing'].includes(s);
+    let hash = location.hash.slice(1);
+    if (!hash) {
+      let kept = null;
+      try { kept = sessionStorage.getItem('seeds.section'); } catch (e) { /* private window */ }
+      if (known(kept)) { history.replaceState(history.state, '', `#${kept}`); hash = kept; }
+    }
+    hash = hash || 'lines';
     const record = hash.match(/^(line|lot|plant)=(.+)$/);
     const tree = hash.match(/^tree=(line|lot|plant|plasmid):(.+)$/);
+    const section = record ? `${record[1]}s` : hash;
+    if (known(section)) { try { sessionStorage.setItem('seeds.section', section); } catch (e) { /* not kept */ } }
     for (const tab of document.querySelectorAll('.view-tab')) {
       tab.classList.toggle('active', tab.dataset.view === (record ? `${record[1]}s` : tree ? '' : hash));
     }
@@ -277,13 +289,18 @@ const App = {
       this[`q_${view}`] = query.value;
       const data = await api('GET', `/${view}?q=${encodeURIComponent(query.value)}`);
       shown = data[view];
-      put(table, this.listTable(view, data[view]));
+      put(table, this.listTable(view, data[view], query.value.trim(),
+        () => { query.value = ''; draw(); query.focus(); }));
       this.onSelection();
     };
     let timer;
     query.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(draw, 250); });
     this.onSelection = () => {
       labelBtn.disabled = !this.selected.size;
+      // Disabled with nothing to say why, it read as broken rather than as waiting for a choice.
+      labelBtn.title = this.selected.size
+        ? `Print labels for the ${this.selected.size} chosen`
+        : 'Tick rows in the first column to print labels for them';
       labelBtn.replaceChildren(glyph('label'), ` Labels for selected${this.selected.size ? ` (${this.selected.size})` : ''}`);
       if (markBtn) {
         const n = chosenPlants().length;
@@ -396,6 +413,7 @@ const App = {
 
   pick(code) {
     return el('input', { type: 'checkbox', checked: this.selected.has(code), title: 'Choose for labels',
+      'aria-label': `Choose ${code} for labels`,
       onclick: (e) => e.stopPropagation(),
       onchange: (e) => { if (e.target.checked) this.selected.add(code); else this.selected.delete(code); this.onSelection?.(); } });
   },
@@ -429,33 +447,58 @@ const App = {
       el('thead', {}, el('tr', {}, head.map((h, i) => (i === 0 ? el('th', { class: 'pick' }, all) : el('th', {}, h))))),
       body);
     table.addEventListener('change', (e) => { if (e.target !== all && e.target.closest('td.pick')) all.sync(); });
-    return table;
+    return makeSortable(table);
   },
 
-  listTable(view, rows) {
+  listTable(view, rows, q = '', clearSearch = null) {
+    if (!rows.length && q) {
+      // A search that matched nothing used to say "Nothing here yet. New to the seed bank?", as though
+      // the bank were empty, and pointed at the guide for getting started.
+      const noun = { lines: 'lines', lots: 'seed lots', plants: 'plants' }[view];
+      return el('div', { class: 'empty' }, el('p', {}, `No ${noun} match “${q}”.`),
+        clearSearch ? el('p', {}, el('button', { class: 'btn btn-secondary', onclick: clearSearch }, 'Clear the search')) : null);
+    }
     if (!rows.length) {
       return el('div', { class: 'empty' }, el('p', {}, 'Nothing here yet.'),
         el('p', {}, 'New to the seed bank? ', el('a', { href: url('/help') }, 'Read how to enter seeds, plants and lines'),
           ' first: it takes five minutes, and it is what makes the lineage work.'));
     }
+    // 'Added by' last, on every listing: with the headers sortable, one click
+    // on it groups a person's own records together, which is the quickest way
+    // to find your own among a shared lab's.
     const head = {
-      lines: ['', 'Code', 'Name', 'Kind', 'Species', 'Plasmids', 'Seed lots', 'Plants'],
-      lots: ['', 'Code', 'Line', 'Gen.', 'From', 'Location', 'Amount', 'Zygosity', 'Germ.', 'Sown'],
-      plants: ['', 'Code', 'Line', 'Lot', '#', 'Status', 'Zygosity', 'Where', 'Treatment', 'Sown'],
+      lines: ['', 'Code', 'Name', 'Kind', 'Species', 'Plasmids', 'Seed lots', 'Plants', 'Added by'],
+      lots: ['', 'Code', 'Line', 'Gen.', 'From', 'Location', 'Amount', 'Zygosity', 'Germ.', 'Sown', 'Added by'],
+      plants: ['', 'Code', 'Line', 'Lot', '#', 'Status', 'Zygosity', 'Where', 'Treatment', 'Sown', 'Added by'],
     }[view];
     const kind = view.slice(0, -1);
     const cells = {
       lines: (r) => [r.name, r.line_kind, el('i', {}, r.species), r.plasmids, r.lots, r.plants],
       lots: (r) => [`${r.line}`, r.generation, r.from_plant || r.source || '—', r.location, r.amount,
-        r.zygosity, r.germination !== null && r.germination !== undefined ? `${r.germination}%` : '', r.sown || ''],
+        r.zygosity,
+        r.did_not_germinate ? el('span', { class: 'no-germ', title: 'Sown, and nothing came up' }, 'none')
+          : r.germination !== null && r.germination !== undefined ? `${r.germination}%` : '',
+        r.sown || ''],
       plants: (r) => [r.line, r.lot, `#${r.number}${r.selected ? ' ★' : ''}`, r.status, r.zygosity,
         [r.place, r.location].filter(Boolean).join(' · '), r.treatment, euDate(r.sown_on)],
     }[view];
+    const addedBy = (r) => this.whoAdded(r);
     return this.pickTable(head, rows.map((r) => r.code),
       el('tbody', {}, rows.map((r) => el('tr', {
         class: `${r.used_up ? 'faded' : ''} clickable`, onclick: () => { location.hash = `${kind}=${r.code}`; },
       }, el('td', { class: 'pick' }, this.pick(r.code)), el('td', { class: 'code' }, r.code, this.labTag(r.lab)),
-      cells(r).map((c) => el('td', {}, c))))));
+      cells(r).map((c) => el('td', {}, c)), el('td', {}, addedBy(r))))));
+  },
+
+  /**
+   * Who entered the record. Their own name is marked, because the question
+   * this column answers is nearly always "which of these are mine".
+   */
+  whoAdded(r) {
+    const who = r.created_by || '';
+    if (!who) return el('span', { class: 'hint', title: 'Not recorded' }, '—');
+    if (who === SB.person.username) return el('span', { class: 'by-me', title: 'You added this' }, who);
+    return who;
   },
 
   openLabels(codes) {
@@ -478,8 +521,10 @@ const App = {
     // Another lab's (seen through a chair group): only what looks at it, nothing that changes it.
     main.classList.toggle('readonly', rec.mine === false);
     const view = { line: () => this.lineView(rec), lot: () => this.lotView(rec), plant: () => this.plantView(rec) }[kind]();
+    const genome = el('div');
     put(main, view, this.observations(rec), this.files(rec.kind, rec.code, rec.attachments, 'Photos, 3D scans and files'),
-      this.mentions(rec), this.history(rec));
+      this.mentions(rec), genome, this.history(rec));
+    this.genomeTags(rec, genome);
   },
 
   reload() { this.showRecord(this.rec.kind, this.rec.code); },
@@ -542,7 +587,7 @@ const App = {
       this.section('Plasmids',
         rec.plasmids.length ? el('div', { class: 'chips' }, rec.plasmids.map((p) => el('a', {
           class: 'chip chip-plasmid', href: `${SB.editor}/editor?open=${encodeURIComponent(p.id)}`, target: '_blank', rel: 'noopener',
-          title: 'Open in the Plasmid Editor' }, glyph('plasmid'), ` ${p.name}`))) : el('p', { class: 'hint' }, 'No plasmid recorded.'),
+          title: 'Open in the Sequence Editor' }, glyph('plasmid'), ` ${p.name}`))) : el('p', { class: 'hint' }, 'No plasmid recorded.'),
         el('button', { class: 'btn btn-secondary btn-sm', onclick: () => this.editPlasmids(rec) }, 'Change plasmids…')),
       this.section('Pedigree',
         rec.pedigree?.parents?.length ? el('ul', { class: 'tree' }, tree(rec.pedigree)) : el('p', { class: 'hint' }, 'No parent lines recorded.'),
@@ -601,7 +646,7 @@ const App = {
           el('button', { class: 'chip-x', title: 'Remove', onclick: () => { chosen.splice(i, 1); draw(); } }, '×')))
           : el('span', { class: 'hint' }, 'None'));
         draw();
-        body.append(el('p', { class: 'hint' }, 'From the Plasmid Editor\'s library. Crosses and lines founded from a plant take their parents\' plasmids.'),
+        body.append(el('p', { class: 'hint' }, 'From the Sequence Editor\'s library. Crosses and lines founded from a plant take their parents\' plasmids.'),
           list, el('button', { class: 'btn btn-secondary btn-sm', onclick: async () => {
             const p = await picker({ title: 'Add a plasmid', placeholder: 'Search the plasmid library',
               search: async (q) => (await api('GET', `/plasmids?q=${encodeURIComponent(q)}`)).plasmids,
@@ -695,14 +740,17 @@ const App = {
   lotView(rec) {
     return el('div', {},
       this.head(rec, `${rec.line?.name || ''} ${rec.generation || ''}`,
-        [rec.used_up ? 'used up' : null, rec.location && `kept in ${rec.location}`, rec.amount].filter(Boolean).join(' · '), [
+        [rec.did_not_germinate ? 'did not germinate' : null, rec.used_up ? 'used up' : null,
+          rec.location && `kept in ${rec.location}`, rec.amount].filter(Boolean).join(' · '), [
           el('button', { class: 'btn btn-primary', onclick: () => this.sow(rec) }, glyph('plant'), ' Sow…'),
           el('button', { class: 'btn btn-secondary', onclick: () => this.segTest(rec) }, glyph('ratio'), ' Segregation test…'),
           el('button', { class: 'btn btn-secondary', onclick: () => formModal({
             title: `Edit ${rec.code}`,
             fields: [...(rec.plants.length ? [] : [{ name: 'line', label: 'Line (code)', value: rec.line?.code,
               hint: 'Correct it if the seeds were put in the wrong line. Possible until plants are sown from this lot.' }]),
-            ...this.lotFields(rec), { name: 'used_up', label: 'Used up', type: 'checkbox', value: rec.used_up }],
+            ...this.lotFields(rec), { name: 'used_up', label: 'Used up', type: 'checkbox', value: rec.used_up },
+              { name: 'did_not_germinate', label: 'Did not germinate', type: 'checkbox', value: rec.did_not_germinate,
+                hint: 'Sown, and nothing came up.' }],
             submit: async (v) => { await api('PUT', `/lots/${rec.code}`, v); this.reload(); },
           }) }, '✎ Edit')]),
       this.ancestry(rec),
@@ -1225,7 +1273,8 @@ const App = {
       list.length > 3 ? el('span', { class: 'hint' }, ` and ${list.length - 3} more`) : null) : null);
     const node = (n) => {
       if (n.hidden) return el('li', {}, el('span', { class: 'hint' }, `${n.code} (another lab's)`));
-      const about = n.kind === 'line' ? [n.line_kind, n.role && `(${n.role})`] : n.kind === 'lot' ? [n.generation, n.used_up && 'used up']
+      const about = n.kind === 'line' ? [n.line_kind, n.role && `(${n.role})`]
+        : n.kind === 'lot' ? [n.generation, n.did_not_germinate ? 'did not germinate' : n.used_up && 'used up']
         : [n.status, n.selected && '★', n.treatment];
       const kids = [...(n.lots || []), ...(n.plants || []), ...(n.lines || [])];
       const others = Object.entries(n.others || {});
@@ -1242,7 +1291,7 @@ const App = {
         c.opens ? el('a', { href: `${SB.editor}/editor?open=${encodeURIComponent(c.id)}`, target: '_blank', rel: 'noopener' }, el('b', {}, c.name), ' ↗')
           : el('b', {}, c.name),
         el('span', { class: 'hint' }, [c.length ? ` ${c.length.toLocaleString()} bp` : '', c.confirmed ? ' · ✓ sequence confirmed' : '',
-          c.missing ? ' · no longer in the Plasmid Editor' : ''].join('')),
+          c.missing ? ' · no longer in the Sequence Editor' : ''].join('')),
         t.focus.kind !== 'plasmid' ? el('a', { class: 'btn btn-secondary btn-sm', href: `#tree=plasmid:${c.id}`, title: 'Every line made with this plasmid' }, 'Its whole tree') : null),
       pages(c.mentions) ? el('div', {}, pages(c.mentions)) : null,
       c.carried_by.length && t.focus.kind !== 'plasmid' ? el('div', { class: 'hint' }, 'Carried by ',
@@ -1257,7 +1306,7 @@ const App = {
     put(main,
       el('div', { class: 'record-head' }, el('div', {}, el('div', { class: 'crumbs' }, back),
         el('h1', {}, glyph('link'), ' Family tree of ', title),
-        el('div', { class: 'hint' }, 'Where it came from and what came of it, across the Plasmid Editor, Lab Stocks and the seed bank, ',
+        el('div', { class: 'hint' }, 'Where it came from and what came of it, across the Sequence Editor, Lab Stocks and the seed bank, ',
           'with the notebook pages about each step you can open.'))),
       t.constructs.length ? this.section(t.focus.kind === 'plasmid' ? 'The plasmid' : 'Constructs', t.constructs.map(construct))
         : t.focus.kind !== 'plasmid' ? this.section('Constructs', el('p', { class: 'hint' }, 'No plasmid recorded on this line or the lines it came from.')) : null,
@@ -1373,10 +1422,54 @@ const App = {
       el('span', { class: 'hint' }, m.owner ? ` · ${m.owner}` : ' · protocol library')))));
   },
 
+  /**
+   * The genomes and tracks tagged with this record in the Genome Browser, as far as this person may open
+   * them there: the Genome Browser answers, by its own sharing rules. Nothing shows when none are, or
+   * when the Genome Browser is not part of the suite.
+   */
+  async genomeTags(rec, holder) {
+    if (!SB.genome) return;
+    let found;
+    try {
+      const res = await fetch(`${SB.genome}/api/seed-stocks/${encodeURIComponent(rec.code)}/tagged`, { credentials: 'same-origin' });
+      if (!res.ok) return;
+      found = await res.json();
+    } catch (err) { return; }
+    if (!holder.isConnected || this.rec !== rec) return;      // another record opened meanwhile
+    const tracks = found.tracks || [];
+    const genomes = found.genomes || [];
+    if (!tracks.length && !genomes.length) return;
+    const open = (query) => `${SB.genome}/?${query}`;
+    put(holder, this.section('In the Genome Browser', el('ul', { class: 'plain' },
+      genomes.map((g) => el('li', {},
+        el('a', { href: open(`genome=${encodeURIComponent(g.id)}`), target: '_blank', rel: 'noopener' }, glyph('line'), ` ${g.name}`),
+        el('span', { class: 'hint' }, ` · genome${g.assembly_id ? `, ${g.assembly_id}` : ''}`))),
+      tracks.map((t) => el('li', {},
+        el('a', { href: open(`track=${encodeURIComponent(t.id)}`), target: '_blank', rel: 'noopener' }, glyph('trace'), ` ${t.name}`),
+        el('span', { class: 'hint' }, ` · on ${t.genome}${t.experiment ? ` · ${t.experiment}` : ''}`))))));
+  },
+
   history(rec) {
     return el('details', { class: 'history' }, el('summary', {}, `History (${rec.changes.length})`),
       el('ul', { class: 'plain' }, rec.changes.map((c) => el('li', {}, el('span', { class: 'hint' }, `${localTime(c.changed_at)} · ${c.changed_by || '—'}: `), c.what))));
   },
 };
+
+/*
+ * A click in a row's tick column ticks the box there, instead of doing what clicking the row does.
+ * Only the 13px box used to tick: anywhere else in its cell opened the record -- or, on Growing,
+ * unfolded the row -- so a near miss while choosing rows for labels took you out of the list.
+ * Caught on the way down, so the row's own click never sees it; a click on the box itself, and a
+ * tick cell with no box in it (another lab's plants), are left to behave as before.
+ */
+document.addEventListener('click', (e) => {
+  const cell = e.target.closest?.('td.pick');
+  if (!cell || e.target.matches('input')) return;
+  const box = cell.querySelector('input[type=checkbox]:not(:disabled)');
+  if (!box) return;
+  e.stopPropagation();
+  e.preventDefault();
+  box.click();
+}, true);
 
 document.addEventListener('DOMContentLoaded', () => App.init());

@@ -27,7 +27,7 @@
         <a class="tt-help" href="{{ request.script_root }}/help" title="How to enter seeds, plants and lines">Help</a>
         <a href="{{ request.script_root }}/about">About</a>
     </nav>
-    <span class="tt-user">{{ person.username }}{% if person.lab %} · {{ person.lab }}{% endif %}{% if person.role == 'admin' %} · admin{% endif %}</span>
+    <span class="tt-user">{{ person.username }}{% if person.lab %} · {{ person.lab }}{% endif %}{% if person.is_admin %} · admin{% endif %}</span>
     <a class="tt-logout" href="{{ links.logout }}">Log out</a>
 </header>
 <main class="main" id="main"></main>
@@ -37,10 +37,12 @@
         base: {{ request.script_root | tojson }},
         editor: {{ links.editor | tojson }},
         notebook: {{ links.notebook | tojson }},
+        genome: {{ links.genome | tojson }},
         stocks: {{ links.stocks | tojson }},
         person: {{ person.to_dict() | tojson }},
     };
 </script>
+<script src="{{ request.script_root }}/static/js/sorting.js?v={{ version }}"></script>
 <script src="{{ request.script_root }}/static/js/seeds.js?v={{ version }}"></script>
 <script src="{{ request.script_root }}/static/trellis/modules.js?v={{ version }}" defer></script>
 </body>

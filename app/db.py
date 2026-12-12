@@ -12,7 +12,7 @@ The seed bank's database.
     seg_tests     selection-plate counts on a lot, for segregation (3:1, 15:1, homozygous)
     line_parents  the lines a line came from: a cross's mother and father, a
                   transformant's background
-    line_plasmids the plasmids a line carries, from the Plasmid Editor's library
+    line_plasmids the plasmids a line carries, from the Sequence Editor's library
     attachments   photos, 3D scans and files on any record
     changes       who changed what, and when, on every record
 
@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS lots (
     germination REAL,
     zygosity TEXT NOT NULL DEFAULT '',
     used_up INTEGER NOT NULL DEFAULT 0,
+    did_not_germinate INTEGER NOT NULL DEFAULT 0,   -- sown, and nothing came up
     notes TEXT NOT NULL DEFAULT '',
     created_by TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -237,7 +238,8 @@ LINE_ADDED = ['permit', 'biosafety', 'gmo_type', 'accession', 'collection', 'sto
 # Where a plant grows and how it is treated, and a measurement's number and
 # unit: added to databases from before them. (table, column, declaration)
 ADDED = [('plants', 'place_id', 'TEXT'), ('plants', 'treatment', "TEXT NOT NULL DEFAULT ''"),
-         ('observations', 'number', 'REAL'), ('observations', 'unit', "TEXT NOT NULL DEFAULT ''")]
+         ('observations', 'number', 'REAL'), ('observations', 'unit', "TEXT NOT NULL DEFAULT ''"),
+         ('lots', 'did_not_germinate', 'INTEGER NOT NULL DEFAULT 0')]
 
 
 def initialize(db_path: Optional[str] = None) -> None:

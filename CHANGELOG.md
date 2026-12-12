@@ -5,6 +5,131 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-11
+### Changed
+- **The suite's administrator gets no extra rights in the Seed Bank.** The administrator account is
+  there to manage accounts and labs on the dashboard, nothing more. Here an administrator is an
+  ordinary account: they see and change the lines, seed lots, plants and places of the labs they are a
+  member of, as anyone there, and see the other labs of those labs' chair groups; no other lab's records.
+  An administrator in no lab sees only their own. A lab's code is chosen by its lead only, and plasmids
+  and notebook pages linked from a record open for an administrator only as they would for anyone.
+
+## [0.17.0] - 2026-12-08
+
+### Changed
+- **The Seed Bank opens on the section this tab was last in** (plants, say), not lines every time. Kept
+  for the tab while the suite's other pages are visited; a new tab starts on lines.
+
+## [0.16.0] - 2026-12-04
+
+### Added
+- **Sort a listing by clicking its column headers.** Click to order by that column, click again to
+  reverse. The rows are reordered in the table already on screen, so nothing is refetched and the
+  ticks you have put in the first column stay where they are.
+
+  Ordering is natural, which is the whole point for codes: ADM-S-0001 before DEMO-S-0002 before
+  DEMO-S-0010, never DEMO-S-0010 before DEMO-S-0002. Numbers carry their units, so 95% sorts after
+  7%. Dates are the case that needed care — these tables show DD-MM-YYYY, which orders by day
+  before year, so a date is turned back into YYYY-MM-DD before comparing; without that, "the
+  latest thing added" would have been quietly wrong.
+
+  Blank cells sort last whichever way round the column is: a column of empties at the top is never
+  what the person clicking for it wanted. A column with no heading — the tick box — is left alone.
+
+- **An "Added by" column on lines, seed lots and plants**, so you can find your own records among
+  a shared lab's. Your own name is marked, because the question this column answers is nearly
+  always "which of these are mine"; with the headers sortable, one click on it groups them
+  together. A record with no creator recorded shows a dash rather than an empty cell.
+
+## [0.15.1] - 2026-11-29
+
+### Fixed
+- **A near miss in a list's tick column ticks the row instead of opening it.** Only the 13px box
+  ticked; anywhere else in its cell opened the record, or on Growing unfolded the row, so a slip while
+  choosing rows for labels took you out of the list. The whole cell ticks now, in every list that has
+  one, and the box is a little larger. A screen reader names each box by its row.
+- **A search that finds nothing says so.** It said "Nothing here yet. New to the seed bank?", as
+  though the bank were empty, and pointed at the guide for getting started. It now says that nothing
+  matches what you searched for, and offers to clear the search.
+- **"Labels for selected" says why it cannot be used yet**: tick rows in the first column first. With
+  rows ticked it says how many labels it will print.
+
+## [0.15.0] - 2026-11-11
+
+### Added
+- **Did not germinate.** A seed lot carries a tick for it, beside *Used up*: the lot was sown and nothing came up.
+  It tells a lot whose seed was dead apart from one that simply ran out or was given away, which a used-up lot
+  with no plants could not say before. The lot's page says it under the title, the seed lot list says *none*
+  where the germination percentage goes, and a family tree says it on the lot.
+
+## [0.14.0] - 2026-11-11
+
+### Added
+- **In the Genome Browser.** A line's, lot's or plant's page lists the genomes and tracks tagged with it in the
+  Genome Browser, as far as the person may open them there (the Genome Browser decides, by its own sharing), each
+  opening the genome or the track. Nothing shows when there are none or the Genome Browser is not in the suite.
+  `GENOME_URL` (default `/genome`).
+
+## [0.13.0] - 2026-11-08
+
+### Demo
+- **The teaching demo sees only the demo's.** Someone in the suite's demo is not offered a real lab's public plasmids, nor notebook pages beyond the demo's own.
+
+## [0.12.2] - 2026-11-07
+
+### Fixed
+- **DYMO Connect still read the label spreadsheet as one column on some computers.** It splits a CSV
+  on the list separator in Windows' regional settings, which a browser cannot see (its own language
+  can differ), so the separator the labels page guessed could be the wrong one, and a file of commas
+  arrived as a single column. The download now also has **`labels-data.xlsx`**, an Excel workbook with
+  the same table: its columns are columns on any computer, and every cell is text, so codes keep
+  their leading zeros. The README says to import it. `labels-data.csv` is still there, with the
+  separator chosen on the labels page.
+
+## [0.12.1] - 2026-11-06
+
+### Fixed
+- **DYMO Connect read the whole spreadsheet as one column, and the separator was not the reason.**
+  `labels-data.csv` began with a byte-order mark, and with one DYMO Connect's Import data took every
+  row as a single cell whichever separator the file used - so a comma file and a semicolon file
+  failed the same way. The file is now written without it. Opening the file in Excel and saving it
+  again was the workaround, and dropping that mark is the only thing Excel changed in this data,
+  which is all plain text. The `labels-design.dymo` file keeps its own mark; that one DYMO Connect
+  has always read.
+
+## [0.12.0] - 2026-11-05
+
+### Added
+- **A label of the lab's own.** The labels page offers LabTAG's labels; a roll the lab buys that is
+  not among them is now measured once — the tag, the spot or cap beside it, and the gap — and offered
+  to everyone, in both Lab Stocks and the Seed Bank. Anyone signed in may add, change or remove one
+  (the pencil beside the label picker). They are kept by the suite, not in one browser.
+- Where DYMO Connect's own name for a roll is known it can be recorded with the label, and the files
+  ask for that stock; without it they name none and DYMO Connect prints on the roll in the printer.
+
+### Fixed
+- **The spreadsheet for Import data lost every column after the first.** A sticker's lines of text sat
+  in one cell with line breaks inside the quotes, and DYMO Connect reads a line break as the end of the
+  row whatever the quotes — so the row ended mid-cell and `Cap1` was never seen as a column. Each line
+  of a sticker is now a column of its own (Text1, Text1b, Text1c) and a row is one line of the file.
+  The columns and the design are read from the same place, so neither can name a field the other lacks.
+- **An LWCS label asked DYMO Connect for the wrong template.** The five LWCS labels each copy the DY4
+  label of their size, and took its DYMO stock with them: LWCS-506 asked for a 56 x 94 mm shipping
+  label for a 33 mm label. A roll now names no stock unless one is recorded for it, and its page is
+  the label itself.
+- **DYMO Connect read the spreadsheet as one column**, whatever the separator in it, on a computer whose
+  programs use the semicolon — Dutch, German, French and most of Europe, where the comma is the decimal
+  mark. Opening the file in Excel and saving it again was the way round it. The spreadsheet is now
+  written with the separator this computer uses, and the labels page has a picker beside the QR tick
+  for the other one.
+- Each line of a sticker is sized in its own band, so text on a small label is larger than it was.
+
+## [0.11.1] - 2026-11-05
+
+### Changed
+- The Plasmid Editor is now called the **Sequence Editor**. Every mention and link here follows the new
+  name. Nothing else changes: the tool is at the same address, and records and links are untouched.
+
 ## [0.11.0] - 2026-10-31
 
 ### Added

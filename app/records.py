@@ -13,8 +13,10 @@ Lines, seed lots and plants, and how they descend from each other.
 
 Records belong to the lab of whoever made them. Everyone in that lab sees and
 changes them; the other labs of its chair group (app/chairs.py) see them, but do
-not change them; other labs do not see them at all; administrators see and
-change all. Every change is logged with who made it.
+not change them; other labs do not see them at all. Being the suite's
+administrator gives no more: an administrator sees and changes the records of
+the labs they are a member of, as anyone there. Every change is logged with who
+made it.
 """
 
 import re
@@ -75,8 +77,8 @@ def lab_of(person: Person, chosen: Optional[str] = None, strict: bool = False) -
 
 
 def leads(person: Person, lab: str) -> bool:
-    """Chooses this lab's code: its lead, an admin, or anyone for their own records without a lab."""
-    return person.is_admin or person.leads(lab) or lab.startswith('user:')
+    """Chooses this lab's code: its lead, or anyone for their own records without a lab."""
+    return person.leads(lab) or lab.startswith('user:')
 
 
 def sees(person: Person) -> set:
@@ -91,12 +93,12 @@ def sees(person: Person) -> set:
 
 
 def can_see(person: Person, row) -> bool:
-    return person.is_admin or (row['lab'] or '').casefold() in sees(person)
+    return (row['lab'] or '').casefold() in sees(person)
 
 
 def can_change(person: Person, row) -> bool:
     """Their own lab's: a chair group's other labs see a record, but do not change it."""
-    return person.is_admin or (row['lab'] or '').casefold() in {n.casefold() for n in labs_of(person)}
+    return (row['lab'] or '').casefold() in {n.casefold() for n in labs_of(person)}
 
 
 def _new_id() -> str:
@@ -161,7 +163,7 @@ def set_lab_code(person: Person, code: str, chosen: Optional[str] = None) -> dic
     if not LAB_CODE.fullmatch(code):
         raise ValueError('A lab code is 1 to 6 letters and digits, starting with a letter, e.g. GL or GARD')
     if not leads(person, lab):
-        raise Forbidden("Only the lab's lead or an administrator chooses the lab's code")
+        raise Forbidden("Only the lab's lead chooses the lab's code")
     with connect() as conn:
         if _lab_has_records(conn, lab):
             raise ValueError('The lab already has records: its code is fixed, as codes on labels never change')
@@ -395,6 +397,10 @@ def _lot_fields(data: dict, partial: bool = False) -> Dict[str, Any]:
         out['zygosity'] = z
     if 'used_up' in data:
         out['used_up'] = 1 if data.get('used_up') else 0
+    # Sown, and nothing came up: a used-up lot whose seed was dead, told apart
+    # from one that simply ran out or was given away.
+    if 'did_not_germinate' in data:
+        out['did_not_germinate'] = 1 if data.get('did_not_germinate') else 0
     return out
 
 
@@ -750,8 +756,9 @@ def list_lots(person: Person, q: str = '', limit: int = 500) -> List[dict]:
         return [{'id': r['id'], 'code': r['code'], 'line': r['line_name'], 'line_code': r['line_code'],
                  'generation': r['generation'], 'location': r['location'], 'amount': r['amount'],
                  'zygosity': r['zygosity'], 'germination': r['germination'], 'used_up': bool(r['used_up']),
+                 'did_not_germinate': bool(r['did_not_germinate'] if 'did_not_germinate' in r.keys() else 0),
                  'from_plant': r['plant_code'], 'source': r['source'], 'harvested_on': r['harvested_on'],
-                 'sown': r['sown'], 'lab': r['lab']}
+                 'sown': r['sown'], 'lab': r['lab'], 'created_by': r['created_by']}
                 for r in rows if can_see(person, r)][:limit]
 
 
@@ -769,7 +776,7 @@ def list_plants(person: Person, q: str = '', limit: int = 500) -> List[dict]:
                  'line_code': r['line_code'], 'lot': r['lot_code'], 'generation': r['generation'],
                  'status': r['status'], 'zygosity': r['zygosity'], 'selected': bool(r['selected']),
                  'location': r['location'], 'place': r['place'] or '', 'treatment': r['treatment'],
-                 'sown_on': r['sown_on'], 'lab': r['lab'],
+                 'sown_on': r['sown_on'], 'lab': r['lab'], 'created_by': r['created_by'],
                  # Whose it is, as the growing list gives it: another lab's is shown but not changed.
                  'mine': can_change(person, r)}
                 for r in rows if can_see(person, r)][:limit]
@@ -847,7 +854,9 @@ def lot_detail(person: Person, ident: str) -> dict:
         return {**dict(row), 'kind': 'lot', 'line': _brief(conn, 'line', row['line_id']),
                 'from_plant': _brief(conn, 'plant', row['from_plant_id']),
                 'father_plant': _brief(conn, 'plant', row['father_plant_id']),
-                'used_up': bool(row['used_up']), 'plants': plants, 'seg_tests': tests,
+                'used_up': bool(row['used_up']),
+                'did_not_germinate': bool(row['did_not_germinate'] if 'did_not_germinate' in row.keys() else 0),
+                'plants': plants, 'seg_tests': tests,
                 'next_generation': next_generation(row['generation']),
                 'ancestry': _ancestry(conn, 'lot', row['id']), 'descendants': _descendants(conn, 'lot', row['id']),
                 **_extras(conn, 'lot', row['id'])}

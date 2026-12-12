@@ -157,13 +157,53 @@ def test_a_lab_shares_its_stocks_and_other_labs_do_not_see_them(as_user):
     assert zoe.put(f"/api/lots/{lot['code']}", json={'amount': 'x'}).status_code == 404
     assert _ok(zoe.get('/api/lines'))['lines'] == [] and _ok(zoe.get('/api/search?q=Ler'))['results'] == []
     assert zoe.post('/api/lots', json={'line': line['code']}).status_code == 404
-    # Her own lab's stocks are hers; the admin sees all.
+    # Her own lab's stocks are hers; the administrator, in no lab, sees neither.
     zl = _line(zoe, 'Col-0 (Other Lab)')
     assert ana.get(f"/api/line/{zl['code']}").status_code == 404
-    assert {l['code'] for l in _ok(boss.get('/api/lines'))['lines']} == {line['code'], zl['code']}
+    assert _ok(boss.get('/api/lines'))['lines'] == []
     # Someone in no lab keeps their own.
     solo = _line(as_user('loner'), 'Mine')
     assert ana.get(f"/api/line/{solo['code']}").status_code == 404
+
+
+def test_an_administrator_has_no_rights_beyond_their_own_labs(as_user, world):
+    """The suite's administrator manages accounts; here they are anyone, with only their own labs' records."""
+    import sqlite3
+    ana, zoe, boss = as_user('ana'), as_user('zoe'), as_user('boss')
+    gl = _line(ana, 'Col-0')
+    gl_lot = _lot(ana, gl['code'])
+    ol = _line(zoe, 'Ler-0')
+    ol_lot = _lot(zoe, ol['code'])
+
+    # In no lab: nothing of any lab, to see, find, change or delete; only their own.
+    assert all(_ok(boss.get(f'/api/{k}'))[k] == [] for k in ('lines', 'lots'))
+    assert _ok(boss.get('/api/search?q=Col'))['results'] == []
+    for code in (gl['code'], ol['code']):
+        assert boss.get(f'/api/line/{code}').status_code == 404
+        assert boss.put(f'/api/lines/{code}', json={'name': 'x'}).status_code == 404
+        assert boss.delete(f'/api/line/{code}').status_code == 404
+    assert boss.put(f"/api/lots/{gl_lot['code']}", json={'amount': 'x'}).status_code == 404
+    assert boss.post('/api/lots', json={'line': ol['code']}).status_code == 404
+    mine = _line(boss, 'Mine')
+    assert mine['lab'] == 'user:boss' and [l['code'] for l in _ok(boss.get('/api/lines'))['lines']] == [mine['code']]
+    # Nor the plasmids others keep in the editor.
+    assert _ok(boss.get('/api/plasmids?q=p'))['plasmids'] == []
+
+    # A member of Gardiner Lab: Gardiner Lab's, as any member, and still nothing of Other Lab's.
+    conn = sqlite3.connect(world['paths']['suite'])
+    conn.execute("INSERT INTO members VALUES ('boss', 1, 'member')")
+    conn.commit()
+    conn.close()
+    boss = as_user('boss')
+    assert _ok(boss.get(f"/api/line/{gl['code']}"))['record']['name'] == 'Col-0'
+    _ok(boss.put(f"/api/lots/{gl_lot['code']}", json={'amount': '5 mg'}))
+    assert {l['code'] for l in _ok(boss.get('/api/lines'))['lines']} == {gl['code']}
+    assert boss.get(f"/api/line/{ol['code']}").status_code == 404
+    assert boss.put(f"/api/lots/{ol_lot['code']}", json={'amount': 'x'}).status_code == 404
+    assert boss.delete(f"/api/line/{ol['code']}").status_code == 404
+    # A member, not the lead: the lab's code is not theirs to choose.
+    assert _ok(boss.get('/api/lab'))['can_change'] is False
+    assert boss.put('/api/lab', json={'code': 'BOSS'}).status_code == 403
 
 
 def test_phenotypes_with_photos_and_3d_scans(as_user):
@@ -490,3 +530,102 @@ def test_every_page_reaches_the_suite_and_its_other_tools():
             continue
         assert 'class="tt-home" href="{{ links.suite_home }}"' in html, f'{page.name}: home link is not the suite'
         assert 'trellis/modules.js' in html, f'{page.name}: the other tools are not linked'
+
+
+def test_the_demo_sees_no_real_labs_public_plasmids(as_user, world):
+    """Other Lab as the teaching demo: a real lab's public plasmid is not offered to it."""
+    conn = sqlite3.connect(world['paths']['editor'])
+    conn.execute('ALTER TABLE sequences ADD COLUMN public INTEGER DEFAULT 0')
+    conn.execute("UPDATE sequences SET public = 1 WHERE id = 'p1'")
+    conn.commit()
+    conn.close()
+    assert {p['id'] for p in _ok(as_user('zoe').get('/api/plasmids'))['plasmids']} == {'p1'}
+    conn = sqlite3.connect(world['paths']['suite'])
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+        CREATE TABLE chair_groups (id TEXT PRIMARY KEY, name TEXT);
+        ALTER TABLE labs ADD COLUMN chair_group_id TEXT;
+        INSERT INTO chair_groups VALUES ('demo', 'Demo Chair Group');
+        UPDATE labs SET chair_group_id = 'demo' WHERE id = 2;
+        INSERT OR REPLACE INTO settings VALUES ('demo.chair_group', 'demo');
+    """)
+    conn.commit()
+    conn.close()
+    assert _ok(as_user('zoe').get('/api/plasmids'))['plasmids'] == []
+    assert {p['id'] for p in _ok(as_user('ben').get('/api/plasmids'))['plasmids']} == {'p1', 'p2'}
+
+
+def test_a_lot_can_be_flagged_as_did_not_germinate(as_user):
+    """A used-up lot whose seed was dead, told apart from one that simply ran out."""
+    ana = as_user('ana')
+    line = _line(ana, 'Col-0 dead stock')
+    lot = _lot(ana, line['code'], source='an old packet')
+    assert lot['did_not_germinate'] is False
+
+    saved = _ok(ana.put(f"/api/lots/{lot['code']}", json={'did_not_germinate': True, 'used_up': True}))['record']
+    assert saved['did_not_germinate'] is True and saved['used_up'] is True
+    # It comes back on the record and in the list.
+    assert ana.get(f"/api/lot/{lot['code']}").get_json()['record']['did_not_germinate'] is True
+    listed = {l['code']: l for l in ana.get('/api/lots').get_json()['lots']}
+    assert listed[lot['code']]['did_not_germinate'] is True
+
+    # It is a plain flag: it can be taken off again, and it leaves used_up alone.
+    off = _ok(ana.put(f"/api/lots/{lot['code']}", json={'did_not_germinate': False}))['record']
+    assert off['did_not_germinate'] is False and off['used_up'] is True
+
+
+def test_the_flag_is_not_set_by_accident(as_user):
+    """Editing other fields leaves it as it was, and only the lot's own lab sets it."""
+    ana, zoe = as_user('ana'), as_user('zoe')      # zoe is in the other lab
+    line = _line(ana, 'Col-0 flagging')
+    lot = _lot(ana, line['code'])
+    _ok(ana.put(f"/api/lots/{lot['code']}", json={'did_not_germinate': True}))
+    after = _ok(ana.put(f"/api/lots/{lot['code']}", json={'amount': '20 mg'}))['record']
+    assert after['did_not_germinate'] is True, 'an unrelated edit cleared the flag'
+    assert zoe.put(f"/api/lots/{lot['code']}", json={'did_not_germinate': False}).status_code in (403, 404)
+
+
+def _seeds_js():
+    from pathlib import Path
+    return Path('app/static/js/seeds.js').read_text(encoding='utf-8')
+
+
+def test_a_near_miss_in_the_tick_column_ticks_instead_of_opening_the_row():
+    """
+    Only the 13px box ticked; anywhere else in its cell opened the record (on Growing, unfolded the
+    row), so a near miss while choosing rows for labels took you out of the list.
+    """
+    js = _seeds_js()
+    start = js.index("document.addEventListener('click', (e) => {")
+    handler = js[start:js.index('}, true);', start)]
+    assert "closest?.('td.pick')" in handler, 'clicks in a tick cell must be caught'
+    assert 'e.stopPropagation()' in handler and 'box.click()' in handler
+    # Caught on the way down, before the row's own click handler can open the record.
+    assert '}, true);' in js[start:start + 1200], 'the listener must be a capture-phase one'
+    assert "e.target.matches('input')" in handler, 'a click on the box itself is left alone'
+
+
+def test_a_search_that_finds_nothing_does_not_say_the_bank_is_empty():
+    """It said "Nothing here yet. New to the seed bank?" for a search that simply matched nothing."""
+    js = _seeds_js()
+    assert 'listTable(view, rows, q' in js, 'the list must know what was searched for'
+    # The branch itself, not only its wording: with it switched off the words were still in the file.
+    start = js.index('listTable(view, rows, q')
+    body = js[start:start + 900]
+    assert 'if (!rows.length && q) {' in body, 'an empty search result must be told apart from an empty bank'
+    branch = body[body.index('if (!rows.length && q) {'):]
+    branch = branch[:branch.index('if (!rows.length) {')]
+    assert 'match “${q}”' in branch and 'Clear the search' in branch
+    # Not shown there (the comment may quote the old wording; the string it would render may not appear).
+    assert "'Nothing here yet.'" not in branch
+
+
+def test_the_labels_button_says_what_turns_it_on():
+    js = _seeds_js()
+    assert "'Tick rows in the first column to print labels for them'" in js
+
+
+def test_each_rows_tick_box_names_its_row():
+    js = _seeds_js()
+    assert "'aria-label': `Choose ${code} for labels`" in js
+

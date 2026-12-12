@@ -46,8 +46,13 @@ table.data td { padding: .4rem .55rem; border-top: 1px solid var(--border); vert
 table.data tr.clickable { cursor: pointer; }
 table.data tr.clickable:hover td { background: var(--tt-green-soft); }
 table.data tr.faded td { color: var(--muted); }
+/* A seed lot that was sown and gave nothing: said where its germination % would be. */
+.no-germ { color: var(--danger, #a4332a); font-weight: 600; }
 table.data td.code { font-family: ui-monospace, monospace; white-space: nowrap; }
 table.data td.pick, table.data th:first-child { width: 2rem; }
+/* The whole tick cell ticks (see seeds.js), so it says so, and the box is a size you can hit. */
+table.data td.pick:has(input:not(:disabled)) { cursor: pointer; }
+table.data td.pick input[type=checkbox], table.data th.pick input[type=checkbox] { width: 1.05rem; height: 1.05rem; vertical-align: middle; cursor: pointer; }
 table.data tr.fit td.verdict { color: var(--tt-green-ink); }
 table.data tr.misfit td.verdict { color: var(--danger); }
 
@@ -216,3 +221,37 @@ li.tree-focus > a.rec-link { background: var(--tt-green-soft); border-radius: .3
 .chip-pick input { margin: 0; cursor: pointer; }
 .chip-pick a { text-decoration: none; color: inherit; }
 .chip-pick.chosen { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+
+/* A label the lab measured itself: the pencil beside the picker, and the form it opens. */
+#ownLabel { display: inline-flex; align-items: center; gap: .3rem; }
+.own-label-dialog { border: 1px solid var(--border, #ccc); border-radius: .5rem; padding: 1rem 1.2rem; max-width: 26rem; }
+.own-label-dialog::backdrop { background: rgba(0, 0, 0, .3); }
+.own-label-dialog h2 { margin: 0 0 .6rem; font-size: 1.05rem; }
+.own-label-form .field { display: flex; justify-content: space-between; align-items: center; gap: .8rem; margin: .4rem 0; }
+.own-label-form .field input { font: inherit; padding: .25rem .35rem; width: 11rem; }
+.own-label-buttons { display: flex; gap: .4rem; margin-top: .8rem; }
+.own-label-error:empty { display: none; }
+.own-label-error { margin-top: .5rem; color: #c0392b; }
+
+/* A sortable column header. The arrow is held in a fixed-width slot that is
+   always there, so the heading does not shift sideways when a column is first
+   sorted and the rows do not appear to jump. */
+table.data th.sortable { cursor: pointer; user-select: none; }
+table.data th.sortable:hover { background: var(--border, #ddd); }
+table.data th.sortable:focus-visible { outline: 2px solid var(--accent, #2b6b3f); outline-offset: -2px; }
+table.data th.sortable::after {
+  content: '\2195';            /* up-down: sortable, not yet sorted */
+  display: inline-block;
+  width: 1em;
+  margin-left: .3em;
+  opacity: .35;
+  font-weight: 400;
+}
+table.data th.sorted-up::after { content: '\2191'; opacity: 1; }
+table.data th.sorted-down::after { content: '\2193'; opacity: 1; }
+
+/* The signed-in person's own name in the "Added by" column. Marked rather than
+   coloured alone, so it still reads for anyone who cannot tell the colours
+   apart: that column exists to answer "which of these are mine". */
+td .by-me { font-weight: 600; }
+td .by-me::after { content: ' ·'; opacity: .5; }
