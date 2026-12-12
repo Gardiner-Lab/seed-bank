@@ -5,6 +5,8 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-12
+
 ### Changed
 - **The suite's icons in place of typed symbols.** Buttons and marks that showed a typed symbol (✕, ＋, ✎,
   ⟳, ⤓, ↗, ★, ✓) show the matching Trellis Tools glyph: close, add, edit, refresh, download, open in a
