@@ -5,6 +5,13 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **The suite's icons in place of typed symbols.** Buttons and marks that showed a typed symbol (✕, ＋, ✎,
+  ⟳, ⤓, ↗, ★, ✓) show the matching Trellis Tools glyph: close, add, edit, refresh, download, open in a
+  new tab, a selected plant's star and a ticked state. Removing a test, observation, place or file shows
+  a bin. The help page shows the same glyphs where it names those buttons. What is printed on a label,
+  the label sizes (25.4 × 54 mm) and the × of a cross stay as they were.
+
 ## [0.18.0] - 2026-12-11
 ### Changed
 - **The suite's administrator gets no extra rights in the Seed Bank.** The administrator account is

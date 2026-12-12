@@ -73,7 +73,7 @@
         <h2>Golden rules</h2>
         <ol class="rules">
             <li><b>Never make seeds by hand that came from a plant here.</b> If the seeds came off a plant in
-                the seed bank, open that plant and use <b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/seedlot.svg" alt=""> Harvest</b>. <b>＋ Seed lot</b> is only for seeds
+                the seed bank, open that plant and use <b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/seedlot.svg" alt=""> Harvest</b>. <b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/add.svg" alt=""> Seed lot</b> is only for seeds
                 from <i>outside</i>: a stock centre, a colleague, an old box.</li>
             <li><b>Sow through the seed bank before the plants exist on the bench.</b> Use <b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/plant.svg" alt=""> Sow</b> on the lot
                 you take seeds from, and print the plant labels. A plant that is not in the seed bank cannot be
@@ -97,10 +97,10 @@
     <section id="stock">
         <h2>Seeds from outside (a stock centre, a colleague)</h2>
         <ol class="steps">
-            <li><b>Lines → ＋ New line.</b> Name it as it is known (<i>Col-0</i>, <i>SALK_012345</i>); kind
+            <li><b>Lines → <img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/add.svg" alt=""> New line.</b> Name it as it is known (<i>Col-0</i>, <i>SALK_012345</i>); kind
                 <i>wild type</i> or <i>mutant</i>; species; background (e.g. <i>Col-0</i> for a SALK line).
                 Check first that the line is not already there: search the Lines list.</li>
-            <li>On the line, <b>＋ Seed lot</b>. Fill in the <b>Source</b> (<i>NASC N1092</i>, <i>from the Smith lab</i>),
+            <li>On the line, <b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/add.svg" alt=""> Seed lot</b>. Fill in the <b>Source</b> (<i>NASC N1092</i>, <i>from the Smith lab</i>),
                 the generation if known, the amount and <b>Kept in</b>.</li>
             <li><b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/label.svg" alt=""> Label</b>: print a label for the bag.</li>
         </ol>
@@ -120,7 +120,7 @@
                 listed &mdash; on <b>Plants</b>, or on <b>Growing</b> with the sowing's row opened &mdash; and press
                 <b>Mark as…</b>; or open one plant and use its own <b>Mark as…</b>. Record
                 germination on the lot if you counted it.</li>
-            <li>Mark the plants you keep as <b>★ selected</b> (✎ Edit), and the rest <i>discarded</i> when you throw them out.</li>
+            <li>Mark the plants you keep as <b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/star-filled.svg" alt=""> selected</b> (<img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/pencil.svg" alt=""> Edit), and the rest <i>discarded</i> when you throw them out.</li>
         </ol>
     </section>
 
@@ -149,7 +149,7 @@
             <span class="flow-box">T3 lots: test homozygous</span>
         </div>
         <ol class="steps">
-            <li><b>The transgenic line.</b> Lines → ＋ New line: name it after the construct (<i>35S:GFP</i>),
+            <li><b>The transgenic line.</b> Lines → <img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/add.svg" alt=""> New line: name it after the construct (<i>35S:GFP</i>),
                 kind <b>population</b>, background <i>Col-0</i>. Then <b>Change plasmids…</b>: add the plasmid from the
                 Sequence Editor, and <b>Change parents…</b>: Col-0 as <i>background</i>.</li>
             <li><b>The plants you dip.</b> Sow Col-0 from its lot (step <a href="#growing">Sowing</a>). These are your T0.</li>
@@ -166,7 +166,7 @@
             <li><b>T3.</b> Sow the chosen T2 lot, number the plants, and <b>harvest each T2 plant separately</b>: each gives
                 its own T3 lot.</li>
             <li><b>Find the homozygous T3.</b> Test each T3 lot expecting <b>all resistant (1:0)</b>. <i>Consistent with
-                homozygous</i>: on that lot ✎ Edit, zygosity <b>homozygous</b>. That lot is your stock: label it and record
+                homozygous</i>: on that lot <img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/pencil.svg" alt=""> Edit, zygosity <b>homozygous</b>. That lot is your stock: label it and record
                 where it is kept.</li>
         </ol>
         <p class="hint">Count enough seedlings: under about 30, the test cannot tell ratios apart reliably and says so.</p>
@@ -188,7 +188,7 @@
     <section id="phenotypes">
         <h2>Phenotypes, photos and 3D scans</h2>
         <ul>
-            <li>Record what you see on the <b>plant</b> (or on a lot, e.g. germination, or a line): <b>＋ Observation</b>,
+            <li>Record what you see on the <b>plant</b> (or on a lot, e.g. germination, or a line): <b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/add.svg" alt=""> Observation</b>,
                 with the <b>date</b>, a <b>trait</b> from the suggestions, and a <b>value</b>. For a measurement give a
                 number and its <b>unit</b> (<i>4.2</i> and <i>cm</i>, or just <i>4.2 cm</i>): numbers are summed up,
                 words (<i>pale</i>, <i>strong</i>) are counted.</li>
@@ -257,7 +257,7 @@
                 P-0012 to P-0019</i>); mark the others harvested. Only do this for plants of the same line and
                 generation, and only when you will not need to tell them apart.</dd>
             <dt>Seeds of an old line nobody entered.</dt>
-            <dd>Make the line, then <b>＋ Seed lot</b> with the source <i>old stock, box 7</i> and whatever is known in the notes.
+            <dd>Make the line, then <b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/add.svg" alt=""> Seed lot</b> with the source <i>old stock, box 7</i> and whatever is known in the notes.
                 Its history starts there.</dd>
             <dt>A plant from a lot of another lab.</dt>
             <dd>The labs of your <b>chair group</b> see each other's lines, seed lots, plants and places (marked with
@@ -274,11 +274,11 @@
     <section id="mistakes">
         <h2>Fixing mistakes</h2>
         <ul>
-            <li><b>✎ Edit</b> corrects any field. Every change is kept under <b>History</b> on the record, with who made it.</li>
-            <li>A wrong segregation test or observation: remove it (✕) and enter it again.</li>
+            <li><b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/pencil.svg" alt=""> Edit</b> corrects any field. Every change is kept under <b>History</b> on the record, with who made it.</li>
+            <li>A wrong segregation test or observation: remove it (<img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/trash.svg" alt="">) and enter it again.</li>
             <li>A record made by mistake, that nothing came from: <b><img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/trash.svg" alt=""></b> on it. Records others came from cannot be
                 deleted; mark them <i>discarded</i> or <i>used up</i> instead.</li>
-            <li>Seeds in the wrong line: on the lot, ✎ Edit and choose the right <b>Line</b>. This is possible until plants
+            <li>Seeds in the wrong line: on the lot, <img class="tt-glyph" src="{{ request.script_root }}/static/trellis/glyphs/pencil.svg" alt=""> Edit and choose the right <b>Line</b>. This is possible until plants
                 are sown from the lot; after that, note it on the lot and ask your lab lead. Don't re-enter the seeds as a second lot.</li>
         </ul>
     </section>

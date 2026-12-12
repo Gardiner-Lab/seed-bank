@@ -82,7 +82,7 @@ function modal({ title, build, buttons = [{ label: 'Close', kind: 'secondary' }]
   }, b.label)));
   backdrop.append(el('div', { class: `modal ${wide ? 'modal-wide' : ''}`, role: 'dialog' },
     el('div', { class: 'modal-head' }, el('span', { class: 'modal-title', text: title }),
-      el('button', { class: 'icon-btn', title: 'Close', onclick: close }, '✕')),
+      el('button', { class: 'icon-btn', title: 'Close', onclick: close }, glyph('close'))),
     body, foot));
   backdrop.addEventListener('mousedown', (e) => { if (e.target === backdrop) close(); });
   document.body.append(backdrop);
@@ -312,8 +312,8 @@ const App = {
       el('div', { class: 'page-head' },
         el('h1', {}, glyph({ lines: 'line', lots: 'seedlot', plants: 'plant' }[view]), ' ', { lines: 'Lines', lots: 'Seed lots', plants: 'Plants' }[view]),
         el('span', { class: 'actions' },
-          view === 'lines' ? el('button', { class: 'btn btn-primary', onclick: () => this.editLine() }, '＋ New line') : null,
-          view === 'lots' ? el('button', { class: 'btn btn-primary', onclick: () => this.newLot() }, '＋ Seed lot') : null,
+          view === 'lines' ? el('button', { class: 'btn btn-primary', onclick: () => this.editLine() }, glyph('add'), ' New line') : null,
+          view === 'lots' ? el('button', { class: 'btn btn-primary', onclick: () => this.newLot() }, glyph('add'), ' Seed lot') : null,
           markBtn, labelBtn)),
       this.labCodeLine(),
       this.elabLine(),
@@ -404,7 +404,7 @@ const App = {
             try { await stocks('POST', '/sync', { lab }); } catch (err) { toast(err.message, 'error', 6000); ev.target.disabled = false; return; }
             toast('Sending to eLabJournal', 'success');
             setTimeout(draw, 8000);
-          } }, '⟳ Send now'),
+          } }, glyph('refresh'), ' Send now'),
         el('a', { href: SB.stocks, class: 'hint', style: 'margin-left:.6rem', title: 'eLab settings and bringing over from eLab are in Lab Stocks' }, 'eLab settings in Lab Stocks →'));
     };
     draw();
@@ -479,7 +479,7 @@ const App = {
         r.did_not_germinate ? el('span', { class: 'no-germ', title: 'Sown, and nothing came up' }, 'none')
           : r.germination !== null && r.germination !== undefined ? `${r.germination}%` : '',
         r.sown || ''],
-      plants: (r) => [r.line, r.lot, `#${r.number}${r.selected ? ' ★' : ''}`, r.status, r.zygosity,
+      plants: (r) => [r.line, r.lot, [`#${r.number}`, r.selected ? [' ', glyph('star-filled')] : null], r.status, r.zygosity,
         [r.place, r.location].filter(Boolean).join(' · '), r.treatment, euDate(r.sown_on)],
     }[view];
     const addedBy = (r) => this.whoAdded(r);
@@ -571,8 +571,8 @@ const App = {
       node.parents?.length ? el('ul', {}, node.parents.map((p) => tree(p, p.role))) : null);
     return el('div', {},
       this.head(rec, rec.name, [rec.line_kind, rec.species, rec.background && `background ${rec.background}`].filter(Boolean).join(' · '), [
-        el('button', { class: 'btn btn-secondary', onclick: () => this.editLine(rec) }, '✎ Edit'),
-        el('button', { class: 'btn btn-primary', onclick: () => this.newLot(rec) }, '＋ Seed lot')]),
+        el('button', { class: 'btn btn-secondary', onclick: () => this.editLine(rec) }, glyph('pencil'), ' Edit'),
+        el('button', { class: 'btn btn-primary', onclick: () => this.newLot(rec) }, glyph('add'), ' Seed lot')]),
       this.facts([['Kind', rec.line_kind], ['Species', rec.species && el('i', {}, rec.species)], ['Background', rec.background],
         ['Made by', `${rec.created_by || '—'} · ${localTime(rec.created_at)}`]]),
       rec.description ? el('p', { class: 'description' }, rec.description) : null,
@@ -643,16 +643,16 @@ const App = {
       build: (body) => {
         const list = el('div', { class: 'chips' });
         const draw = () => put(list, chosen.length ? chosen.map((p, i) => el('span', { class: 'chip chip-plasmid' }, glyph('plasmid'), ` ${p.name} `,
-          el('button', { class: 'chip-x', title: 'Remove', onclick: () => { chosen.splice(i, 1); draw(); } }, '×')))
+          el('button', { class: 'chip-x', title: 'Remove', onclick: () => { chosen.splice(i, 1); draw(); } }, glyph('close'))))
           : el('span', { class: 'hint' }, 'None'));
         draw();
         body.append(el('p', { class: 'hint' }, 'From the Sequence Editor\'s library. Crosses and lines founded from a plant take their parents\' plasmids.'),
           list, el('button', { class: 'btn btn-secondary btn-sm', onclick: async () => {
             const p = await picker({ title: 'Add a plasmid', placeholder: 'Search the plasmid library',
               search: async (q) => (await api('GET', `/plasmids?q=${encodeURIComponent(q)}`)).plasmids,
-              describe: (x) => [el('b', { text: x.name }), el('span', { class: 'hint' }, ` · ${x.length.toLocaleString()} bp${x.owner ? ` · ${x.owner}` : ''}${x.confirmed ? ' · ✓ sequenced' : ''}`)] });
+              describe: (x) => [el('b', { text: x.name }), el('span', { class: 'hint' }, ` · ${x.length.toLocaleString()} bp${x.owner ? ` · ${x.owner}` : ''}`, x.confirmed ? [' · ', glyph('check'), ' sequenced'] : null)] });
             if (p && !chosen.some((c) => c.id === p.id)) { chosen.push({ id: p.id, name: p.name }); draw(); }
-          } }, '＋ Add a plasmid'));
+          } }, glyph('add'), ' Add a plasmid'));
       },
       buttons: [{ label: 'Cancel', kind: 'secondary' }, { label: 'Save', onClick: async () => {
         await api('PUT', `/lines/${rec.code}`, { plasmids: chosen });
@@ -670,7 +670,7 @@ const App = {
         const draw = () => put(list, chosen.length ? chosen.map((p, i) => el('div', { class: 'parent-row' },
           el('select', { onchange: (e) => { p.role = e.target.value; } }, this.meta.parent_roles.map((r) => el('option', { value: r, selected: r === p.role }, r))),
           el('span', {}, glyph('plasmid'), ` ${p.code} ${p.name}`),
-          el('button', { class: 'icon-btn', title: 'Remove', onclick: () => { chosen.splice(i, 1); draw(); } }, '✕')))
+          el('button', { class: 'icon-btn', title: 'Remove', onclick: () => { chosen.splice(i, 1); draw(); } }, glyph('close'))))
           : el('p', { class: 'hint' }, 'None'));
         draw();
         body.append(el('p', { class: 'hint' }, 'The lines this one came from: a cross\'s mother and father, a transgenic line\'s background.'),
@@ -679,7 +679,7 @@ const App = {
               search: async (q) => (await api('GET', `/lines?q=${encodeURIComponent(q)}`)).lines.filter((x) => x.id !== rec.id),
               describe: (x) => [el('b', {}, `${x.code} ${x.name}`), el('span', { class: 'hint' }, ` · ${x.line_kind} · ${x.species}`)] });
             if (l && !chosen.some((c) => c.id === l.id)) { chosen.push({ id: l.id, code: l.code, name: l.name, role: 'parent' }); draw(); }
-          } }, '＋ Add a parent'));
+          } }, glyph('add'), ' Add a parent'));
       },
       buttons: [{ label: 'Cancel', kind: 'secondary' }, { label: 'Save', onClick: async () => {
         await api('PUT', `/lines/${rec.code}`, { parents: chosen.map((p) => ({ id: p.id, role: p.role })) });
@@ -752,7 +752,7 @@ const App = {
               { name: 'did_not_germinate', label: 'Did not germinate', type: 'checkbox', value: rec.did_not_germinate,
                 hint: 'Sown, and nothing came up.' }],
             submit: async (v) => { await api('PUT', `/lots/${rec.code}`, v); this.reload(); },
-          }) }, '✎ Edit')]),
+          }) }, glyph('pencil'), ' Edit')]),
       this.ancestry(rec),
       this.facts([['Line', link(rec.line)], ['Generation', rec.generation], ['Harvested from', rec.from_plant ? link(rec.from_plant) : null],
         ['Father', rec.father_plant ? link(rec.father_plant) : null], ['Source', rec.source], ['Harvested on', euDate(rec.harvested_on)],
@@ -769,7 +769,7 @@ const App = {
             el('td', {}, t.fits[t.expected].chi2 ?? '—'), el('td', {}, t.fits[t.expected].p_text ?? '—'), el('td', { class: 'verdict' }, t.verdict),
             el('td', {}, el('button', { class: 'icon-btn', title: 'Remove this test', onclick: async () => {
               await api('DELETE', `/seg-tests/${t.id}`); this.reload();
-            } }, '✕'))))))
+            } }, glyph('trash')))))))
           : el('p', { class: 'hint' }, 'Count resistant and sensitive seedlings on a selection plate to see whether a T2 lot carries one insertion (3:1) or a T3 lot is homozygous.')),
       this.section(`Plants sown (${rec.plants.length})`,
         rec.plants.length ? el('div', { class: 'section-actions' },
@@ -781,7 +781,7 @@ const App = {
             } }, glyph('ruler'), ' Score plants…')) : null,
         rec.plants.length ? this.pickTable(['', 'Code', '#', 'Status', 'Zygosity', 'Sown', 'Where', 'Treatment', 'Harvested into'], rec.plants.map((p) => p.code),
           el('tbody', {}, rec.plants.map((p) => el('tr', { class: 'clickable', onclick: () => { location.hash = `plant=${p.code}`; } },
-            el('td', { class: 'pick' }, this.pick(p.code)), el('td', { class: 'code' }, p.code), el('td', {}, `#${p.number}${p.selected ? ' ★' : ''}`),
+            el('td', { class: 'pick' }, this.pick(p.code)), el('td', { class: 'code' }, p.code), el('td', {}, `#${p.number}`, p.selected ? [' ', glyph('star-filled')] : null),
             el('td', {}, p.status), el('td', {}, p.zygosity), el('td', {}, euDate(p.sown_on)),
             el('td', {}, [p.place, p.location].filter(Boolean).join(' · ')), el('td', {}, p.treatment),
             el('td', {}, p.harvested.map((h, i) => [i ? ', ' : '', link(h)])))))) : el('p', { class: 'hint' }, 'None sown yet.')),
@@ -806,7 +806,7 @@ const App = {
       try { e = (await stocks('GET', '')).elab; } catch (err) { return; }
       if (!e) { put(line); return; }
       const said = {
-        sent: ['✓ sent', ''], waiting: ['waiting to be sent', ''], 'not sent': ['not in eLab yet', ''],
+        sent: [[glyph('check'), ' sent'], ''], waiting: ['waiting to be sent', ''], 'not sent': ['not in eLab yet', ''],
         failed: ['not sent', ` (${e.error || 'eLab refused it'})`], archived: ['archived there', ' (used up or deleted here)'],
         'archived in eLab': ['archived in eLab', ' (by someone there): no longer sent. Restore it there (open it, then Restore), or send it again'],
       }[e.state] || [e.state, ''];
@@ -821,8 +821,8 @@ const App = {
           toast(again ? (res.restored ? 'Restored in eLab: changes go to it again' : 'A new sample is being made in eLab')
             : 'Sending to eLabJournal', 'success', 5000);
           setTimeout(draw, 8000);
-        } }, again ? 'Send to eLab again' : '⟳ Send to eLab now');
-      const link = e.url ? el('a', { href: e.url, target: '_blank', rel: 'noopener', title: 'Open its sample in eLab' }, `sample ${e.sample_id} ↗`) : null;
+        } }, again ? 'Send to eLab again' : [glyph('refresh'), ' Send to eLab now']);
+      const link = e.url ? el('a', { href: e.url, target: '_blank', rel: 'noopener', title: 'Open its sample in eLab' }, `sample ${e.sample_id} `, glyph('external')) : null;
       line.classList.toggle('elab-failed', e.state === 'failed');
       put(line, glyph('link'), ' In eLabJournal: ', link, link ? ' · ' : '', el('b', {}, said[0]), said[1], send);
     };
@@ -897,8 +897,8 @@ const App = {
   plantView(rec) {
     return el('div', {},
       this.head(rec, `${rec.line?.name || ''} #${rec.number}`,
-        [rec.lot?.generation, rec.status, rec.zygosity, rec.place?.name && `in ${rec.place.name}`, rec.location && `at ${rec.location}`,
-          rec.treatment, rec.selected ? '★ selected' : null].filter(Boolean).join(' · '), [
+        [[rec.lot?.generation, rec.status, rec.zygosity, rec.place?.name && `in ${rec.place.name}`, rec.location && `at ${rec.location}`,
+          rec.treatment].filter(Boolean).join(' · '), rec.selected ? [' · ', glyph('star-filled'), ' selected'] : null], [
           el('button', { class: 'btn btn-primary', onclick: () => this.harvest(rec) }, glyph('seedlot'), ' Harvest…'),
           el('button', { class: 'btn btn-secondary', onclick: () => this.cross(rec) }, '✕ Cross with…'),
           el('button', { class: 'btn btn-secondary', title: 'Make this plant the founder of a line of its own, e.g. an independent T1 transformant',
@@ -916,12 +916,12 @@ const App = {
               { name: 'treatment', label: 'Treatment', list: 'treatments', value: rec.treatment },
               { name: 'notes', label: 'Notes', type: 'textarea', value: rec.notes }],
             submit: async (v) => { await api('PUT', `/plants/${rec.code}`, v); this.reload(); },
-          }) }, '✎ Edit')]),
+          }) }, glyph('pencil'), ' Edit')]),
       this.ancestry(rec),
       this.facts([['Line', link(rec.line)], ['Sown from', link(rec.lot)], ['Number', `#${rec.number}`], ['Sown on', euDate(rec.sown_on)],
         ['Age', daysSince(rec.sown_on) !== null && rec.status === 'growing' ? `day ${daysSince(rec.sown_on)}` : null],
         ['Grows in', rec.place ? [rec.place.name, el('span', { class: 'hint' }, ` ${rec.place.kind}${rec.place.conditions ? `, ${rec.place.conditions}` : ''}`)] : null],
-        ['Position', rec.location], ['Treatment', rec.treatment], ['Status', rec.status], ['Zygosity', rec.zygosity], ['Selected', rec.selected ? '★ a keeper' : null],
+        ['Position', rec.location], ['Treatment', rec.treatment], ['Status', rec.status], ['Zygosity', rec.zygosity], ['Selected', rec.selected ? [glyph('star-filled'), ' a keeper'] : null],
         ['Made by', `${rec.created_by || '—'} · ${localTime(rec.created_at)}`]]),
       rec.notes ? el('p', { class: 'description' }, rec.notes) : null,
       rec.harvested.length ? this.section('Seeds from this plant', el('p', {}, rec.harvested.map((h, i) => [i ? ', ' : '', link(h), el('span', { class: 'hint' }, ` ${h.generation} `)]))) : null,
@@ -1102,8 +1102,8 @@ const App = {
                   ? el('label', { class: `chip chip-pick ${chosen.has(p.code) ? 'chosen' : ''}`, title: `Choose plant #${p.number}` },
                     el('input', { type: 'checkbox', checked: chosen.has(p.code),
                       onchange: (e) => { setPicked([p], e.target.checked); draw(); } }),
-                    el('a', { href: `#plant=${p.code}`, onclick: (e) => e.stopPropagation() }, `#${p.number}${p.selected ? ' ★' : ''}`))
-                  : el('a', { class: 'chip', href: `#plant=${p.code}` }, `#${p.number}${p.selected ? ' ★' : ''}`)))))) : null];
+                    el('a', { href: `#plant=${p.code}`, onclick: (e) => e.stopPropagation() }, `#${p.number}`, p.selected ? [' ', glyph('star-filled')] : null))
+                  : el('a', { class: 'chip', href: `#plant=${p.code}` }, `#${p.number}`, p.selected ? [' ', glyph('star-filled')] : null)))))) : null];
             }))));
       });
       put(body, sections.length ? sections : el('div', { class: 'empty' },
@@ -1167,9 +1167,9 @@ const App = {
             el('td', {}, el('b', {}, p.name), this.meta.labs.length > 1 && this.ownLab(p.lab) ? el('span', { class: 'hint' }, ` ${p.lab}`) : null),
             el('td', {}, p.kind), el('td', {}, p.conditions), el('td', {}, p.growing),
             el('td', { class: 'row-actions' }, p.mine === false ? this.labTag(p.lab) : [
-              el('button', { class: 'icon-btn', title: 'Change', onclick: () => edit(p) }, '✎'),
+              el('button', { class: 'icon-btn', title: 'Change', onclick: () => edit(p) }, glyph('pencil')),
               el('button', { class: 'icon-btn', title: p.growing ? 'Plants grow here: move them first' : 'Take off the list', disabled: !!p.growing,
-                onclick: async () => { this.places = (await api('DELETE', `/places/${p.id}`)).places; draw(); } }, '✕')])))))
+                onclick: async () => { this.places = (await api('DELETE', `/places/${p.id}`)).places; draw(); } }, glyph('trash'))])))))
           : el('p', { class: 'hint' }, 'No places yet. Add your growth chambers, greenhouses and rooms, with their conditions.'));
         const f = { name: el('input', { placeholder: 'e.g. Chamber 3, Greenhouse B' }),
           kind: el('select', {}, this.meta.place_kinds.map((k) => el('option', { value: k }, k))),
@@ -1181,8 +1181,8 @@ const App = {
             this.places = (editing ? await api('PUT', `/places/${editing.id}`, v)
               : await api('POST', '/places', { ...v, lab: this.chosenLab })).places;
           } catch (err) { toast(err.message, 'error'); return; }
-          editing = null; f.name.value = ''; f.conditions.value = ''; save.textContent = '＋ Add'; draw();
-        } }, '＋ Add');
+          editing = null; f.name.value = ''; f.conditions.value = ''; save.replaceChildren(glyph('add'), ' Add'); draw();
+        } }, glyph('add'), ' Add');
         const edit = (p) => { editing = p; f.name.value = p.name; f.kind.value = p.kind; f.conditions.value = p.conditions; save.textContent = 'Save'; f.name.focus(); };
         draw();
         body.append(list, el('div', { class: 'place-form' },
@@ -1275,10 +1275,10 @@ const App = {
       if (n.hidden) return el('li', {}, el('span', { class: 'hint' }, `${n.code} (another lab's)`));
       const about = n.kind === 'line' ? [n.line_kind, n.role && `(${n.role})`]
         : n.kind === 'lot' ? [n.generation, n.did_not_germinate ? 'did not germinate' : n.used_up && 'used up']
-        : [n.status, n.selected && '★', n.treatment];
+        : [n.status, n.selected && glyph('star-filled'), n.treatment];
       const kids = [...(n.lots || []), ...(n.plants || []), ...(n.lines || [])];
       const others = Object.entries(n.others || {});
-      return el('li', { class: n.focus ? 'tree-focus' : '' }, link(n), el('span', { class: 'hint' }, ` ${about.filter(Boolean).join(' ')}`),
+      return el('li', { class: n.focus ? 'tree-focus' : '' }, link(n), el('span', { class: 'hint' }, about.filter(Boolean).map((a) => [' ', a])),
         n.ref ? el('span', { class: 'hint' }, ' (shown above)') : null, pages(n.mentions),
         kids.length || others.length ? el('ul', {}, kids.map(node), others.length ? el('li', { class: 'hint' },
           `+ ${others.reduce((s, [, c]) => s + c, 0)} more plants: ${others.map(([st, c]) => `${c} ${st}`).join(', ')}`) : null) : null);
@@ -1288,10 +1288,10 @@ const App = {
       n.parents?.length ? el('ul', {}, n.parents.map(pedigree)) : null);
     const construct = (c) => el('div', { class: 'construct' },
       el('div', { class: 'construct-head' }, glyph('plasmid'), ' ',
-        c.opens ? el('a', { href: `${SB.editor}/editor?open=${encodeURIComponent(c.id)}`, target: '_blank', rel: 'noopener' }, el('b', {}, c.name), ' ↗')
+        c.opens ? el('a', { href: `${SB.editor}/editor?open=${encodeURIComponent(c.id)}`, target: '_blank', rel: 'noopener' }, el('b', {}, c.name), ' ', glyph('external'))
           : el('b', {}, c.name),
-        el('span', { class: 'hint' }, [c.length ? ` ${c.length.toLocaleString()} bp` : '', c.confirmed ? ' · ✓ sequence confirmed' : '',
-          c.missing ? ' · no longer in the Sequence Editor' : ''].join('')),
+        el('span', { class: 'hint' }, c.length ? ` ${c.length.toLocaleString()} bp` : '', c.confirmed ? [' · ', glyph('check'), ' sequence confirmed'] : '',
+          c.missing ? ' · no longer in the Sequence Editor' : ''),
         t.focus.kind !== 'plasmid' ? el('a', { class: 'btn btn-secondary btn-sm', href: `#tree=plasmid:${c.id}`, title: 'Every line made with this plasmid' }, 'Its whole tree') : null),
       pages(c.mentions) ? el('div', {}, pages(c.mentions)) : null,
       c.carried_by.length && t.focus.kind !== 'plasmid' ? el('div', { class: 'hint' }, 'Carried by ',
@@ -1346,12 +1346,12 @@ const App = {
         el('span', { class: 'field-label' }, 'Photos or files'), el('input', { type: 'file', id: 'obsFiles', multiple: true }))), 0);
     };
     return this.section(`Observations (${rec.observations.length})`,
-      el('button', { class: 'btn btn-secondary btn-sm', onclick: add }, '＋ Observation'),
+      el('button', { class: 'btn btn-secondary btn-sm', onclick: add }, glyph('add'), ' Observation'),
       rec.observations.length ? el('div', { class: 'observations' }, rec.observations.map((o) => el('div', { class: 'observation' },
         el('div', { class: 'obs-head' }, el('b', {}, o.trait), o.value ? `: ${o.value}` : '',
           o.unit && o.number !== null && !String(o.value).endsWith(o.unit) ? ` ${o.unit}` : '',
           el('span', { class: 'hint' }, ` · ${euDate(o.observed_on) || localTime(o.created_at).slice(0, 10)} · ${o.created_by || ''}`),
-          el('button', { class: 'icon-btn', title: 'Remove', onclick: async () => { await api('DELETE', `/observations/${o.id}`); this.reload(); } }, '✕')),
+          el('button', { class: 'icon-btn', title: 'Remove', onclick: async () => { await api('DELETE', `/observations/${o.id}`); this.reload(); } }, glyph('trash'))),
         o.notes ? el('div', {}, o.notes) : null,
         this.files('observation', o.id, o.attachments, null)))) : el('p', { class: 'hint' }, 'Nothing recorded yet.'));
   },
@@ -1382,15 +1382,15 @@ const App = {
     const zone = el('div', { class: `files ${title ? '' : 'files-inline'}` },
       photos.length ? el('div', { class: 'gallery' }, photos.map((a) => el('figure', {},
         el('img', { src: fileUrl(a.id), loading: 'lazy', alt: a.filename, onclick: () => window.open(fileUrl(a.id), '_blank', 'noopener') }),
-        el('figcaption', {}, a.caption || a.filename, el('button', { class: 'icon-btn', title: 'Remove', onclick: () => remove(a) }, '✕'))))) : null,
+        el('figcaption', {}, a.caption || a.filename, el('button', { class: 'icon-btn', title: 'Remove', onclick: () => remove(a) }, glyph('trash')))))) : null,
       [...models, ...others].length ? el('ul', { class: 'file-list' }, [...models, ...others].map((a) => el('li', {},
         el('span', { class: 'file-icon' }, glyph(FILE_ICONS[a.kind] || 'attach')),
         el('a', { href: a.view ? viewUrl(a.id) : fileUrl(a.id), target: '_blank', rel: 'noopener',
           title: a.view || a.preview ? 'Open it in a new tab' : 'Download, to open in its program' }, a.filename),
         el('span', { class: 'hint' }, ` ${sizeLabel(a.size)} · ${a.created_by || ''} · ${localTime(a.created_at)}`),
         a.model ? el('button', { class: 'btn btn-secondary btn-sm', 'data-keep': '', onclick: () => this.view3d(a) }, glyph('cube'), ' View in 3D') : null,
-        el('a', { class: 'btn btn-secondary btn-sm', href: fileUrl(a.id, true), title: 'Download' }, '⤓'),
-        el('button', { class: 'icon-btn', title: 'Remove', onclick: () => remove(a) }, '✕')))) : null,
+        el('a', { class: 'btn btn-secondary btn-sm', href: fileUrl(a.id, true), title: 'Download' }, glyph('save')),
+        el('button', { class: 'icon-btn', title: 'Remove', onclick: () => remove(a) }, glyph('trash'))))) : null,
       el('label', { class: 'btn btn-secondary btn-sm', title: 'Photos, 3D scans (STL, PLY, OBJ, glTF) and any other file. You can also drop files here.' },
         glyph('attach'), title ? ' Add photos or files…' : ' Add', input));
     zone.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); zone.classList.add('drop'); } });
