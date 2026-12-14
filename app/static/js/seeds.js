@@ -187,6 +187,13 @@ const FILE_ICONS = { pdf: 'pdf', word: 'doc', powerpoint: 'slides', excel: 'shee
 const fileUrl = (id, download = false) => url(`/api/attachments/${encodeURIComponent(id)}${download ? '?download' : ''}`);
 // Office and text files open in the browser (an office file as a PDF); the original still downloads.
 const viewUrl = (id) => url(`/api/attachments/${encodeURIComponent(id)}?view`);
+// For the PDF mark-up editor (markup.js, as in the lab notebook).
+const attachmentUrl = fileUrl;
+const newId = () => Math.random().toString(16).slice(2, 14);
+const store = {
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem(`sb:${key}`)) ?? fallback; } catch (e) { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`sb:${key}`, JSON.stringify(value)); } catch (e) { /* private window */ } },
+};
 const sizeLabel = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
 const link = (item) => (item ? el('a', { href: `#${item.kind}=${item.code}`, class: `rec-link rec-${item.kind}` },
   glyph(ICON[item.kind]), ` ${item.code}`, item.kind === 'line' ? ` ${item.name}` : item.kind === 'plant' ? ` #${item.number}` : '') : '—');
@@ -1389,6 +1396,7 @@ const App = {
           title: a.view || a.preview ? 'Open it in a new tab' : 'Download, to open in its program' }, a.filename),
         el('span', { class: 'hint' }, ` ${sizeLabel(a.size)} · ${a.created_by || ''} · ${localTime(a.created_at)}`),
         a.model ? el('button', { class: 'btn btn-secondary btn-sm', 'data-keep': '', onclick: () => this.view3d(a) }, glyph('cube'), ' View in 3D') : null,
+        a.mime === 'application/pdf' ? el('button', { class: 'btn btn-secondary btn-sm', title: 'Mark up: draw and write on it (the PDF is kept as it is)', onclick: () => this.markUp(a) }, glyph('pencil'), ' Mark up') : null,
         el('a', { class: 'btn btn-secondary btn-sm', href: fileUrl(a.id, true), title: 'Download' }, glyph('save')),
         el('button', { class: 'icon-btn', title: 'Remove', onclick: () => remove(a) }, glyph('trash'))))) : null,
       el('label', { class: 'btn btn-secondary btn-sm', title: 'Photos, 3D scans (STL, PLY, OBJ, glTF) and any other file. You can also drop files here.' },
@@ -1401,6 +1409,18 @@ const App = {
       if ((await this.upload(kind, ident, [...e.dataTransfer.files])).length) this.reload();
     });
     return title ? this.section(`${title} (${list.length})`, zone) : zone;
+  },
+
+  /** Mark up a PDF: draw and write on it; the marked-up copy is a new file beside it. */
+  markUp(a) {
+    Markup.open({
+      attachmentId: a.id,
+      onSaved: (att) => {
+        if (!att) return;
+        toast('Marked up. The original PDF is kept, beside the marked-up copy.', 'success', 5000);
+        this.reload();
+      },
+    });
   },
 
   async view3d(a) {
